@@ -8,8 +8,8 @@ export const SHAKE={tight:{v:.016,up:.11,side:.13,rot:25},loose:{v:.045,up:.32,s
 // our guesses: how springy a hit is, how much the dart in the board gives way, and how head-on a hit must be to bounce out
 const AIM=[0,103.4],BOUNCE=.35,GIVE=1,OUT=.6,FAR=210,STEP=4;
 // The board we work from is a Target Tor, sold as having wire about 60% thinner than usual, so a dart has to meet a wire almost dead centre to bounce off it. Our guess, mm.
-const WIRE=.006,TOUCH=60; // TOUCH: how far out flights start to meet, mm
-export const SPAN=900,FLY=.26,GAP=.62; // the picture: the last 90 cm, at about half real speed, and the wait between darts
+const WIRE=.006,TOUCH=130,PAST=50; // a dart turns aside between these two distances out, so it is clear before its flight draws level with the others, mm
+export const SPAN=900,FLY=.26,GAP=.62; // the picture: the last 90 cm, how long it takes at rate 1, and the wait between darts
 export const releases=(group,seed)=>{const r=luck(seed),s=SHAKE[group];return[0,1,2].map(()=>({v:bell(r)*s.v,up:bell(r)*s.up,side:bell(r)*s.side,rot:bell(r)*s.rot,lean:bell(r)*2,roll:r()*Math.PI/2,dice:r()*1e9}))};
 // a dart ready to throw: where it goes, and how much each small difference moves it
 export function ready(b,t,hold=''){const p=props(model(b)),h=leave(hand(t),b,p,hold),g=aim(p,h),f=fly(p,h,g),n=f.path.length,e=f.path[n-1],q=f.path[n-12],dt=11*f.dt,vx=(e[0]-q[0])/dt,vy=(e[1]-q[1])/dt;
@@ -39,6 +39,8 @@ export function solid(b,q){const t=tail(q.up,q.side),su=Math.sin(q.up),cu=Math.c
  return{t,root,pts,L,wings,segs,mid:on(L*.55,t,0)}}
 const high=(pts,d)=>{for(let i=1;i<pts.length;i++)if(d<=pts[i][0]){const[a,b]=[pts[i-1],pts[i]];return a[1]+(b[1]-a[1])*(d-a[0])/(b[0]-a[0]||1)}return 0};
 const cuts=(A,B)=>{for(const{w,n}of B.wings)for(const[p,q]of A.segs){const a=dot(add(p,B.root,-1),n),b=dot(add(q,B.root,-1),n);if(a*b>=0)continue;const c=add(add(p,add(q,p,-1),a/(a-b)),B.root,-1),d=dot(c,B.t),h=dot(c,w);if(d>=0&&d<=B.L&&h>=0&&h<=high(B.pts,d))return true}return false};
+// what three darts scored, in plain words. a and b had exactly the same three throws.
+export function scoreWords(a,b,who){const list=l=>l.map(p=>p.score[1]).join(', '),sum=l=>l.reduce((n,p)=>n+p.score[0],0),A=list(a),B=list(b);return A===B?`Both darts scored ${sum(a)}: ${A}.`:`${who} scored ${sum(a)}: ${A}. The new dart scored ${sum(b)}: ${B}. Both had the same three throws, but one set can be luck.`}
 export const crossing=(A,B)=>Math.hypot(...add(A.mid,B.mid,-1))<70&&(cuts(A,B)||cuts(B,A));
 const TURNS=[0];for(let i=1;i<=9;i++)TURNS.push(i*Math.PI/36,-i*Math.PI/36);
 // The last of these has just arrived. It turns to the nearest gap; if there isn't one, the flight ends are pushed apart a little and it tries again. Points stay put.
@@ -49,12 +51,14 @@ export function settle(ps,old=[]){const q=ps.at(-1),was=ps.map(p=>[p.up,p.side])
  if(moved||q.roll!==r0){q.met=true;if(q.hits&&!q.hits.some(h=>h.kind==='dart'||h.kind==='flight'))q.hits.push({kind:'flight',s:TOUCH,hard:.05});
   ps.slice(0,-1).forEach((o,j)=>{const up=o.up-was[j][0],side=o.side-was[j][1];if(up||side)q.nudged?.push({k:old.indexOf(o),s:TOUCH,side,up,flight:true})})}return ps}
 // Where dart k of a group is, t seconds after the first was thrown. null = not in sight. up0 and side0 are how it sat before later darts moved it.
-export function moment(l,k,t){const q=l[k],lt=t-k*GAP;if(lt<0)return null;const s=SPAN*(1-lt/FLY),first=q.hits.find(h=>h.kind==='dart'),hs=Math.max(first?first.s:0,q.met&&!q.out?TOUCH:0),shake=(a,b)=>b<0?0:a*Math.sin(b*75)*Math.exp(-b*11),c=Math.max(0,s);
+// pace: the wait between darts in seconds, and how fast everything moves
+export const paces=dart=>({real:{gap:.8,rate:FLY*dart.speed/SPAN},slow:{gap:1.3,rate:.3}});
+export function moment(l,k,t,{gap,rate}={gap:GAP,rate:1}){const since=j=>(t-j*gap)*rate,q=l[k],lt=since(k);if(lt<0)return null;const s=SPAN*(1-lt/FLY),first=q.hits.find(h=>h.kind==='dart'),hs=Math.max(first?first.s:0,q.met&&!q.out?TOUCH:0),shake=(a,b)=>b<0?0:a*Math.sin(b*75)*Math.exp(-b*11),c=Math.max(0,s);
  let{x,y,up,side,roll}=q.from;if(s>hs)return{x:x+q.path[0]*s,y:y+q.path[1]*s,z:q.path[2]*s,up,side,roll};
  if(q.out){const e=lt-FLY*(1-hs/SPAN);return e>.9?null:{x:x+q.path[0]*hs+q.fall[0]*e,y:y+q.path[1]*hs+q.fall[1]*e-4900*e*e,z:q.path[2]*hs+q.fall[2]*e,up:up+e*4,side:side+e*3,roll:roll+e*5}}
- const m=s>0&&hs?1-s/hs:1;x+=(q.x-x)*m;y+=(q.y-y)*m;up+=(q.up0-up)*m;side+=(q.side0-side)*m;roll+=(q.roll-roll)*m;
+ const end=q.met?Math.min(PAST,hs/2):0,m=s>end&&hs?(hs-s)/(hs-end):1;x+=(q.x-x)*m;y+=(q.y-y)*m;up+=(q.up0-up)*m;side+=(q.side0-side)*m;roll+=(q.roll-roll)*m;
  // darts resting against each other sway together
- l.forEach((p,j)=>{if(p.out)return;if(j===k||(j>k&&p.close))up+=shake(.05,t-j*GAP-FLY);if(j>k)for(const n of p.nudged)if(n.k===k){const e=t-j*GAP-FLY*(1-n.s/SPAN);if(e>0){const g=1-Math.exp(-e*160);side+=n.side*g+(p.close?0:shake(n.side*.8,e));up+=n.up*g+(p.close?0:shake(n.up*.8,e))}}});
+ l.forEach((p,j)=>{if(p.out)return;if(j===k||(j>k&&p.close))up+=shake(.05,since(j)-FLY);if(j>k)for(const n of p.nudged)if(n.k===k){const e=since(j)-FLY*(1-n.s/SPAN);if(e>0){const g=1-Math.exp(-e*160);side+=n.side*g+(p.close?0:shake(n.side*.8,e));up+=n.up*g+(p.close?0:shake(n.up*.8,e))}}});
  return{x:x+q.path[0]*c,y:y+q.path[1]*c,z:q.path[2]*c,up,side,roll}}
 // one dart arriving, with the others already there. Gives where it ends up and everything it touched on the way.
 function arrive(dart,rel,old){const r=luck(rel.dice),pitch=rel.v*dart.dv[1]+rel.up*dart.da[1]+rel.rot*dart.dr[1];

@@ -94,12 +94,14 @@ export function scene(canvas){
   tail(who){const g=who==='next'?Bn:Mine,v=new T.Vector3(-span(D[who],'all')[1]*M*.93,0,0);g.updateMatrixWorld();g.localToWorld(v);v.project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H]},
   // which part of which dart is at this place on the screen. Generous, because a point is thin and a thumb isn't.
   hit(x,y){let best=null;for(const[who,g]of[['next',Bn],['yours',Mine]]){g.updateMatrixWorld();const v=new T.Vector3(),at=mm=>{v.set(-mm*M,0,0);g.localToWorld(v);v.project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H]};for(const part of['point','barrel','stem','flight']){const[a,z]=span(D[who],part),p=at(a),q=at(z),t=(x-p[0])/(q[0]-p[0]);if(t<0||t>1)continue;const d=Math.abs(y-(p[1]+(q[1]-p[1])*t));if(d<40&&(!best||d<best.d))best={who,part,d}}}return best},
-  throw(r,o){board.visible=true;rest(false);seen=null;lit(Mine,'',false);lit(Bn,'',false);const{u,strobe,side,yaw,pitch,ex}=o,big=strobe?BIG:1;const q=put(Bn,r.b,u,r.B.cg,0,big,ex);put(Mine,r.a,u,r.A.cg,LANE,big,ex);const n=MOMENTS-1,k=Math.floor(u*n+1e-6);
+  throw(r,o){board.visible=true;rest(false);seen=null;lit(Mine,'',false);lit(Bn,'',false);const{u,strobe,side,yaw,pitch,ex,still,after}=o,big=strobe?BIG:1;const q=put(Bn,r.b,u,r.B.cg,0,big,ex);put(Mine,r.a,u,r.A.cg,LANE,big,ex);const n=MOMENTS-1,k=Math.floor(u*n+1e-6);
    for(let i=0;i<n;i++){const on=strobe&&i<=k&&(i/n<u);sa[i].visible=sb[i].visible=on;if(on){put(sa[i],r.a,i/n,r.A.cg,LANE,BIG,ex);put(sb[i],r.b,i/n,r.B.cg,0,BIG,ex)}}
    const solid=u>=1;for(const g of[...sa,...sb])if(g.userData.solid!==solid){g.userData.solid=solid;const a=!solid?.34:sb.includes(g)?1:.5;g.traverse(o=>{if(o.material)o.material.opacity=a})}
    Mine.visible=!r.same;if(r.same)sa.forEach(g=>g.visible=false);
    const X=q[0]*10,Y=q[1]*10,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),P=cl((side?3:12)+pitch,-10,65);
    if(strobe){const e=u*u*(3-2*u),mix=(a,b)=>a+(b-a)*e;look(mix(X+.4,side?9.8:6.9),mix(Y,.2),-.5,mix(8,side?26:19),cl((side?0:-36)+yaw,-85,35),P,mix(wide(7,8),side?wide(26,26):wide(23.5,19)))}
+   else if(still){ // the camera stands behind the thrower, then moves up to the board once the darts are in
+    const k=1-(1-after)**3,mix=(a,b)=>a+(b-a)*k;look(mix(side?10.3:10,X+.2),mix(side?.2:-.35,Y),mix(-.5,-.35),mix(side?26:19,5.6),cl((side?0:mix(-90,-26))+yaw,-90,35),cl((side?3:mix(3,12))+pitch,-10,65),mix(side?wide(24,26):wide(9,30),wide(side?3.1:3.3,4.6)))}
    else{const e=u*u*u;look(X-.15+e*.35,Y,-.35,mix2(4.6,5.6,e),cl((side?0:-46+20*u)+yaw,-85,35),P,wide(side?3.1:3.3,4.6))}
    gl.render(s,cam)}}}
 const mix2=(a,b,t)=>a+(b-a)*t;
