@@ -52,7 +52,8 @@ export function settle(ps,old=[]){const q=ps.at(-1),was=ps.map(p=>[p.up,p.side])
   ps.slice(0,-1).forEach((o,j)=>{const up=o.up-was[j][0],side=o.side-was[j][1];if(up||side)q.nudged?.push({k:old.indexOf(o),s:TOUCH,side,up,flight:true})})}return ps}
 // Where dart k of a group is, t seconds after the first was thrown. null = not in sight. up0 and side0 are how it sat before later darts moved it.
 // pace: the wait between darts in seconds, and how fast everything moves
-export const paces=dart=>({real:{gap:.8,rate:FLY*dart.speed/SPAN},slow:{gap:1.3,rate:.3}});
+// 2.5 seconds a throw is a normal tempo. The new dart follows yours by APART, so you hear both.
+export const TEMPO=2.5,APART=.4,paces=dart=>({real:{gap:TEMPO,rate:FLY*dart.speed/SPAN},slow:{gap:TEMPO,rate:.3}});
 export function moment(l,k,t,{gap,rate}={gap:GAP,rate:1}){const since=j=>(t-j*gap)*rate,q=l[k],lt=since(k);if(lt<0)return null;const s=SPAN*(1-lt/FLY),first=q.hits.find(h=>h.kind==='dart'),hs=Math.max(first?first.s:0,q.met&&!q.out?TOUCH:0),shake=(a,b)=>b<0?0:a*Math.sin(b*75)*Math.exp(-b*11),c=Math.max(0,s);
  let{x,y,up,side,roll}=q.from;if(s>hs)return{x:x+q.path[0]*s,y:y+q.path[1]*s,z:q.path[2]*s,up,side,roll};
  if(q.out){const e=lt-FLY*(1-hs/SPAN);return e>.9?null:{x:x+q.path[0]*hs+q.fall[0]*e,y:y+q.path[1]*hs+q.fall[1]*e-4900*e*e,z:q.path[2]*hs+q.fall[2]*e,up:up+e*4,side:side+e*3,roll:roll+e*5}}
