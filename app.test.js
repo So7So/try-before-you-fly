@@ -1,0 +1,110 @@
+import*as F from'./filter.js';
+import test from'node:test';import assert from'node:assert/strict';
+import{props,fly,aim,W}from'./flight.js';import*as P from'./parts.js';import*as C from'./compare.js';
+const near=(a,b,e)=>assert.ok(Math.abs(a-b)<=e,`${a} should be within ${e} of ${b}`);
+test('matches the published study',()=>{const p=props({shape:'Standard',weight:24.9,len:57.4,stem:27.1,point:24.5,bal:0});near(W.Standard.CN,1.69,.01);near(p.wave,2.38,.03);near(p.damp,.10,.01);near(p.I*1e6,18.1,.3)});
+test('a slim flight wobbles more; the same dart is the same',()=>{const y=P.TYPICAL,r=C.compare(y,{...y,flight:4},[1,1,1]);assert.ok(r.b.tilt>r.a.tilt+5);const s=C.compare(y,{...y,col:3},[1,1,1]);assert.ok(s.same);assert.equal(s.a.y,s.b.y)});
+test('a new point adds weight; a longer stem moves balance back',()=>{const y=P.TYPICAL,a=props(P.model(y)),b=props(P.model({...y,point:40})),c=props(P.model({...y,stem:52}));near((b.m-a.m)*1000,.6,.05);assert.ok(c.cg>a.cg)});
+test('torpedo barrels carry weight forward',()=>{assert.ok(P.shift('torpedo',45,7.5)<-1);assert.ok(Math.abs(P.shift('straight',52,6.5))<1)});
+test('every part has a source and sensible sizes, and flies',()=>{const ids=new Set();for(const b of P.BARRELS){assert.ok(!ids.has(b.id)&&!b.id.includes('-'));ids.add(b.id);assert.match(b.src,/^https:/);b.sizes.forEach((s,i)=>{for(const k of['w','len','dia'])assert.ok(s[k]>=P.LIMITS[k][0]&&s[k]<=P.LIMITS[k][1],b.id+k);const d=P.useBarrel(P.TYPICAL,b.id,i);for(let t=0;t<27;t+=13){const h=[t%3,Math.floor(t/3)%3,Math.floor(t/9)],r=C.compare(P.TYPICAL,d,h);assert.ok(Number.isFinite(r.b.y)&&r.b.path.length>100)}})}
+ for(const s of P.STEMS){assert.match(s.src,/^https:/);for(const v of Object.values(s.sizes))assert.ok(v>=25&&v<=65)}for(const p of P.POINTS)assert.match(p.src,/^https:/)});
+test('share links survive the trip and bad ones are refused',()=>{for(const b of P.BARRELS){const d={...P.useBarrel(P.TYPICAL,b.id),stem:37.7,stemId:'evo',pointId:'swiss',point:35,flight:3,col:2},c=P.encode(P.TYPICAL,d,[0,1,2]);assert.match(c,/^[a-z0-9-]+$/);assert.deepEqual(P.decode(c),{yours:P.TYPICAL,next:d,throw:[0,1,2]})}
+ const good=P.encode(P.TYPICAL,P.TYPICAL,[1,1,1]);for(const bad of['','v1','v2-'+good,good.replace('own','<b>'),good+'-1',good.replace(/1$/,'9'),good.replace('-1s0-','-zzzz-')])if(bad!==good)assert.equal(P.decode(bad),null,bad)});
+test('says when parts may not fit',()=>{const l=P.useBarrel(P.TYPICAL,'littler');assert.equal(P.fits({...l,pointId:'swiss'}),null);assert.match(P.fits({...l,pointId:'quick'}),/Harrows says/);assert.match(P.fits({...P.useBarrel(P.TYPICAL,'sable'),pointId:'swiss'}),/count on/);assert.match(P.fits({...P.useBarrel(P.TYPICAL,'wolfram'),pointId:'swiss'}),/fixed/)});
+test('stem changes are honestly called small',()=>{assert.equal(C.count(P.TYPICAL,{...P.TYPICAL,stem:41}),0);assert.match(C.worth(0,false),/Don't buy/)});
+test('filters narrow by kind, widen within a kind, and never promise an empty list',()=>{const n=c=>F.matches('barrel',c).length;assert.equal(n({}),P.BARRELS.length);
+ assert.ok(n({w:[22,23]})>n({w:[23]})&&n({w:[23]})>n({w:[23],form:['torpedo']}));
+ for(const m of F.matches('barrel',{w:[23],len:[0]}))assert.ok(m.sizes.every(s=>s.w===23&&s.len<46));
+ for(const part of['barrel','stem','point'])for(const c of part==='barrel'?[{},{w:[23]},{form:['torpedo'],brand:['Winmau']}]:[{}])for(const f of F.FACETS[part])for(const o of F.options(part,f,c))assert.equal(o.n,F.matches(part,{...c,[f.id]:[o.v]}).length)});
+test('the parts of a dart join up from tip to tail',()=>{const b=P.TYPICAL,s=['point','barrel','stem','flight'].map(k=>P.span(b,k));s.slice(1).forEach((v,i)=>assert.equal(v[0],s[i][1]));assert.deepEqual(P.span(b,'all'),[0,s[3][1]])});
+
+test('balance is measured from the front of the barrel, so a longer point barely moves it',()=>{const y=P.TYPICAL,n={...y,point:40},r=C.compare(y,n,[1,1,1]);assert.ok(r.B.cg-r.A.cg>9);assert.ok(Math.abs(C.balance(n,r.B)-C.balance(y,r.A))<1.5)});
+test('the list shows only what is different',()=>{const y=P.TYPICAL,d=n=>C.differences(y,n,C.compare(y,n,[1,1,1]));assert.equal(d({...y,col:2}).out.length,0);
+ const s=d({...y,stem:41});assert.equal(s.out[0].name,'Stem you can see');assert.equal(s.out[0].text,'5 mm shorter');assert.ok(s.same.includes('Barrel length')&&s.same.includes('Flight shape'));
+ const h=d(P.useBarrel(y,'humphries')),t=k=>h.out.find(q=>q.name===k)?.text;assert.equal(t('Barrel length'),'7.6 mm shorter');assert.equal(t('Barrel thickness'),'0.7 mm thicker');assert.match(t('Balance'),/forward/);assert.equal(t('Barrel shape'),'Torpedo');
+ for(const q of h.out)if('from'in q)assert.ok(q.from>=0&&q.to<=1)});
+test('a typical dart of any weight we offer is a valid dart and survives a link',()=>{for(let w=16;w<=32;w++){const b=P.typical(w);assert.ok(b.dia>=P.LIMITS.dia[0]||w<18,w+'');if(w>=18)assert.deepEqual(P.decode(P.encode(b,b,[1,1,1])).yours,b)}});
+test('feel words mention a shorter dart even when the barrel is the same',()=>{const y=P.TYPICAL,n={...y,stem:35},w=C.feelWords(y,n,C.compare(y,n,[1,1,1]));assert.match(w,/^About the same weight, thickness and barrel length\./);assert.match(w,/whole dart is 11 mm shorter/)});
+test('a dart landing level is never called 0 degrees up or down',()=>{const f=C.flightWords({same:false,a:{pitch:-6},b:{pitch:.2},A:{},B:{},...{}});assert.doesNotMatch(f,/ 0\u00b0/);assert.match(f,/almost dead level/)});
+test('a one-piece system stays in one piece',()=>{const y=P.TYPICAL,k=P.useOne(y,'kflex',1);assert.equal(P.flightName(k),'K-Flex No. 6');assert.ok(P.span(k,'stem')[1]-P.span(k,'stem')[0]===33);
+ assert.equal(P.useStem({...y,flight:4},'kflex',39).flight,0);const f=P.useFlight(k,4);assert.equal(P.onePiece(f),undefined);assert.equal(f.stem,y.stem);assert.equal(P.useStem(k,'nitro',42).flight,1);
+ for(const x of P.STEMS.filter(q=>q.one))for(const i of x.one)for(const stem of Object.values(x.sizes)){const d={...y,stemId:x.id,stem,flight:i};assert.deepEqual(P.decode(P.encode(y,d,[1,1,1])).next,d);assert.ok(Number.isFinite(C.compare(y,d,[1,1,1]).b.y));x.id==='kflex'?assert.doesNotMatch(C.sureWords(y,d)||'',/our estimate/):assert.match(C.sureWords(y,d),/our estimate/)}
+ assert.equal(P.decode(P.encode(y,{...k,flight:4},[1,1,1])),null)});
+test('a one-piece system weighs about what the shops say, and less than separate parts',()=>{const y=P.TYPICAL,m=d=>props(P.model(d)).m*1000,k=P.useOne(y,'kflex',1);assert.ok(m(k)<m(y)-.4);near(m({...k,stem:39})-y.w,1.4,.35)});
+test('players\u2019 setups are whole, sourced darts that survive a link',()=>{for(const s of P.SETUPS){assert.ok(s.src.length>=2);assert.ok(P.barrel(s.dart).player);assert.deepEqual(P.decode(P.encode(P.TYPICAL,s.dart,[1,1,1])).next,s.dart);assert.equal(P.setupOf(s.dart),s);assert.equal(P.setupOf({...s.dart,point:41}),undefined);
+ assert.ok(!P.isOld({seen:'2026-11-20'},new Date('2026-12-28'))&&P.isOld({seen:'2025-11-20'},new Date('2026-12-28')))}});
+test('similar darts are close, unnamed and only offered when the shape is known',()=>{const l=P.SETUPS[0].dart,s=C.similar(l);assert.equal(s.x.id,'hydro');assert.equal(s.s.w,23);
+ for(const x of P.BARRELS)x.sizes.forEach((_,i)=>{const b=P.useBarrel(P.TYPICAL,x.id,i),m=C.similar(b);if(!x.player||!x.formKnown)assert.equal(m,null);if(m){assert.ok(!m.x.player&&m.x.form===b.form&&Math.abs(m.s.w-b.w)<=1);assert.equal(C.count(b,P.useBarrel(b,m.x.id,m.i)),0)}})});
+test('unproven barrels are not offered but old links still open, and a corrected size is updated',()=>{assert.ok(!P.BARRELS.some(b=>/mydartfinder|dolfdarts|dartbrokers|dartshopper/.test(b.src)));const h=P.useBarrel(P.TYPICAL,'prodigy');assert.equal(P.decode(P.encode(h,h,[1,1,1])).yours.barrel,'prodigy');
+ const ross=P.decode('v1-foxfire-1rw-3x4-hi-0-prism-3js-own-29y-0-3-foxfire-1rw-3x4-hi-0-prism-3js-own-29y-0-3-1-1-1');assert.equal(ross.yours.barrel,'foxfire');assert.equal(ross.yours.dia,6.35)});
+
+test('both darts move smoothly in the throw, never jumping to the nearest step',async()=>{const F=await import('./flight.js'),run=len=>Array.from({length:len+1},(_,i)=>[i/len*F.DIST,0,0]),a=run(241),b=run(236);
+ for(let i=0;i<=1000;i++){const u=i/1000;assert.ok(Math.abs(F.at(a,u)[0]-F.at(b,u)[0])<1e-9)}assert.deepEqual(F.at(a,1),a.at(-1));assert.deepEqual(F.at(a,0),a[0])});
+
+test('each list holds every size once, keeps your part first, then the closest',async()=>{const{choices,isSame,differs,label}=await import('./choices.js'),y=P.TYPICAL,n=P.useBarrel(y,'humphries'),l=choices('barrel',n,y);
+ assert.equal(l.length,P.BARRELS.reduce((a,b)=>a+b.sizes.length,0));assert.ok(isSame('barrel',l[0].dart,n));assert.ok(isSame('barrel',l[1].dart,y));assert.equal(differs('barrel',l[1].dart,y),'Same as yours');
+ for(const part of['barrel','stem','point','flight'])for(const now of[y,n,P.useOne(y,'kflex',1),{...n,barrel:'own',w:24.5,stemId:'own',stem:37}]){const c=choices(part,now,y);c.forEach((q,i)=>{const d=q.pick(now);assert.deepEqual(P.decode(P.encode(y,d,[1,1,1])).next,d);assert.ok(label(part,d));c.slice(i+1).forEach(z=>assert.ok(!isSame(part,z.dart,q.dart)))});const me=c.find(q=>isSame(part,q.dart,now));assert.deepEqual(me.pick(c.at(-1).pick(now)),now);if(part==='stem'||part==='point')c.slice(1).forEach((q,i)=>assert.ok(q.dart[part]>=c[i].dart[part]));else assert.equal(me,c[0])}
+ const own={...y,point:31.5};assert.ok(choices('point',{...y,pointId:'swiss',point:30},own).some(q=>isSame('point',q.dart,own)));
+ assert.equal(differs('stem',{...y,stem:41},y),'5 mm shorter');assert.equal(choices('barrel',n,y,{w:[23],form:['torpedo']}).slice(1).every(q=>q.dart.w===23&&q.dart.form==='torpedo'),true)});
+
+test('only points that can go in the barrel are offered',async()=>{const{choices}=await import('./choices.js'),y=P.TYPICAL,ids=id=>[...new Set(choices('point',P.useBarrel(y,id),y).map(q=>q.dart.pointId))].sort().join();
+ assert.equal(ids('littler'),'own,quick,swiss,switch');assert.equal(ids('sable'),'own,quick,switch');assert.equal(ids('searle'),'own,quick,swiss,switch');assert.equal(ids('dedeckertwo'),'own,rapid');assert.equal(ids('wolfram'),'own,std');assert.equal(ids('foxfire'),'own,std');
+ const s={...P.useBarrel(y,'littler'),pointId:'swiss',point:35},l=choices('barrel',s,y);for(const q of l){const d=q.pick(s);assert.notEqual(P.takes(d,d.pointId==='own'?'own':d.pointId)===undefined&&d.pointId!=='own',true);assert.equal(d.point,35)}
+ for(const x of P.SETUPS)assert.equal(P.keepPoint(x.dart),x.dart)});
+test('the three readings follow the flight, and beginner tips add up',async()=>{const{meters,wobble,tips}=await import('./meters.js'),y=P.TYPICAL,v=b=>meters(b).map(q=>q.v);assert.equal(meters(y)[2].word,'3 of 3 tips');assert.equal(meters({...y,flight:4})[0].word,'Lively');
+ assert.ok(v(y)[0]>v({...y,flight:4})[0]&&v(y)[1]<v({...y,flight:4})[1]);assert.ok(wobble(y)<wobble({...y,flight:1}));assert.equal(tips(P.typical(28)).filter(q=>q[1]).length,2);
+ for(const b of P.BARRELS)for(let f=0;f<5;f++)for(const q of v({...P.useBarrel(y,b.id),flight:f}))assert.ok(q>0&&q<=1)});
+test('a faster release moves every dart about 2 cm',()=>{for(const b of P.BARRELS)for(const f of[0,4]){const p=props(P.model({...P.useBarrel(P.TYPICAL,b.id),flight:f})),h=C.hand([1,1,1]),g=aim(p,h);near((fly(p,{...h,v:6.1},g).y-fly(p,h,g).y)*1000,21.5,2)}});
+test('throw pictures follow the answers',async()=>{const{picture,pointUp}=await import('./throwpics.js');for(let q=0;q<3;q++){const s=new Set([0,1,2].map(i=>picture(q,i,[1,1,1])));assert.equal(s.size,3);for(const v of s)assert.doesNotMatch(v,/NaN|undefined/)}
+ assert.ok(pointUp([1,0,1])<pointUp([1,1,1])&&pointUp([1,1,1])<pointUp([1,2,1]));near(pointUp([1,1,1]),20,1);for(let p=0;p<3;p++)assert.ok(pointUp([p,0,1])>0)});
+test('stem lengths are the part you can see, and headings match the order',async()=>{const{choices,label,heading,soldAs}=await import('./choices.js'),y=P.TYPICAL;assert.equal(label('stem',y),'Prism Force medium, 33 mm');assert.equal(label('stem',P.useStem(y,'kflex',46)),'K-Flex medium, 33 mm');assert.equal(soldAs(y),'sold as 46 mm');
+ for(const part of['stem','point']){const h=choices(part,y,y).map((q,i)=>heading(part,q.dart,y,i)).filter((v,i,a)=>v!==a[i-1]);assert.equal(new Set(h).size,h.length)}});
+test('help me choose gives up to three real barrels that fit the answers',async()=>{const{QUESTIONS,suggest}=await import('./suggest.js'),y=P.TYPICAL,vals=QUESTIONS.map(q=>q.opts.map(o=>o[0]));let thin=[];
+ for(const hold of vals[0])for(const slip of vals[1])for(const weight of vals[2])for(const fly of vals[3])for(const w of[18,21,23,26]){const me=P.typical(w),l=suggest({hold,slip,weight,fly},me,me);if(w===23&&l.length<3)thin.push([hold,slip,weight,l.length].join());assert.equal(new Set(l.map(q=>q.x.id)).size,l.length);
+  for(const{x,dart,why}of l){assert.ok(x.formKnown&&why&&!/undefined/.test(why));assert.deepEqual(P.decode(P.encode(me,dart,[1,1,1])).next,dart);const d=dart.w-w;assert.ok(weight==='lighter'?d<0&&d>=-3:weight==='heavier'?d>0&&d<=3:Math.abs(d)<=1);if(fly)assert.equal(dart.flight,fly==='steady'?0:4);assert.ok({front:/torpedo|bomb/,middle:/straight/,back:/tapered|straight/,'':/straight/}[hold].test(dart.form))}}
+ console.log('fewer than three at 23 g:',[...new Set(thin)].join(' ')||'none')});
+test('every shape is a sensible outline, and bombs and scallops survive a link',()=>{for(const f of P.FORMS)for(let i=0;i<=100;i++){const v=P.radius(f,7,i/100);assert.ok(v>1.6&&v<=3.5+1e-9,f+i)}assert.ok(Math.min(...[.6,.68,.75].map(t=>P.radius('scalloped',7,t)))<3);assert.ok(P.shift('bomb',42,8)<0);
+ for(const form of P.FORMS){const d={...P.TYPICAL,barrel:'own',form};assert.equal(P.decode(P.encode(d,d,[1,1,1])).next.form,form)}for(const x of P.BARRELS)assert.ok(!x.grip||P.GRIPS.includes(x.grip))});
+
+test('the screw-in filter finds every barrel with a named screw-in point system, and no others',()=>{const got=F.matches('barrel',{fit:['screw']}).map(m=>m.x.id),want=P.BARRELS.filter(x=>P.POINTFIT[x.fit]).map(x=>x.id);assert.ok(want.length);assert.deepEqual(got,want)});
+
+test('the TRX stem is offered in all four sizes and survives a link',async()=>{const{choices,label}=await import('./choices.js'),y=P.TYPICAL,l=choices('stem',y,y).filter(q=>q.dart.stemId==='trx').map(q=>q.dart);assert.deepEqual(l.map(d=>d.stem),[27,35,41,48]);assert.equal(label('stem',l[3]),'TRX medium, 35 mm');for(const d of l)assert.deepEqual(P.decode(P.encode(d,d,[1,1,1])).yours,d);assert.equal(C.count(y,l[3]),0)});
+
+test('Harrows Solo is offered as one piece, in both shapes and all three lengths',async()=>{const{choices,label}=await import('./choices.js'),y=P.TYPICAL,l=choices('stem',y,y).filter(q=>q.dart.stemId==='solo').map(q=>label('stem',q.dart));assert.deepEqual(l,['Solo short, 19 mm','Solo midi, 26 mm','Solo medium, 33 mm']);assert.deepEqual(choices('flight',y,y).filter(q=>q.dart.stemId==='solo').map(q=>P.flightName(q.dart)),['Solo Standard','Solo No. 6'])});
+
+test('saved darts come back the same, newest first, and bad data is ignored',async()=>{const S=await import('./saved.js'),y=P.TYPICAL,w=P.useOne(P.useBarrel(y,'woodhouse',1),'solo',1);let l=S.add(S.add([],y),w);assert.deepEqual(S.read(S.write(l)),[w,y]);assert.equal(S.add(l,y).length,2);assert.deepEqual(S.without(l,w),[y]);
+ for(const bad of[null,'','x','{}','[1,null,"v1-no"]'])assert.deepEqual(S.read(bad),[]);assert.deepEqual(S.read(JSON.stringify(['bad',JSON.parse(S.write([y]))[0]])),[y])});
+test('the Luke Woodhouse Geo is offered in four weights with Quick Points',()=>{const x=P.BARRELS.find(q=>q.id==='woodhouse');assert.deepEqual(x.sizes.map(s=>[s.w,s.len,s.dia]),[[22,51,6.45],[23,51,6.6],[24,51,6.7],[25,51,6.85]]);assert.equal(P.fits({...P.useBarrel(P.TYPICAL,'woodhouse'),pointId:'quick'}),null)});
+
+test('brand comes first in the barrel and stem filters, and stem lengths filter by the part you can see',()=>{for(const p of['barrel','stem']){const f=F.FACETS[p][0],o=F.options(p,f);assert.equal(f.id,'brand');assert.ok(o.every(q=>q.n>0));assert.deepEqual(o.map(q=>q.v),o.map(q=>q.v).sort((a,b)=>a.localeCompare(b)));assert.ok(F.matches(p,{brand:['Harrows']}).every(m=>m.x.brand==='Harrows'))}
+ for(const m of F.matches('stem',{len:[2]}))assert.ok(m.sizes.every(s=>s.len-P.SLOT>30))});
+
+test('K-Flex matches the sizes and weights on Target\u2019s chart',()=>{const y=P.TYPICAL;[[61.6,68.6,75.6],[61.3,68.3,75.3]].forEach((tot,f)=>[19,26,33].forEach((l,i)=>{const d={...P.useOne(y,'kflex',f),stem:l+P.SLOT},s=P.span(d,'all')[1]-P.span(d,'barrel')[1];near(s,tot[i],.05)}));
+ const g=(d)=>props(P.model(d)).m*1000,k={...P.useOne(y,'kflex',1),stem:46};near(g(k)-g({...k,stem:39}),.1,.01)});
+
+test('only a shared link shows someone else\u2019s dart; an old address never replaces your saved one',async()=>{const S=await import('./saved.js'),y=P.TYPICAL,old=P.useBarrel(y,'hydro'),n=P.useBarrel(y,'littler'),c=P.encode(old,n,[0,1,2]),mine=P.encode(y,y,[1,1,1]);
+ assert.deepEqual(S.arrive(c,mine,'own'),{yours:y,next:n,hand:[0,1,2],kind:'own'});const l=S.arrive('s-'+c,mine,'own');assert.equal(l.kind,'link');assert.deepEqual(l.yours,old);
+ assert.equal(S.arrive(c,null,null).kind,'own');assert.equal(S.arrive('s-'+P.encode(y,n,[1,1,1]),mine,'own').kind,'own');assert.equal(S.arrive('',null,null),null);assert.deepEqual(S.arrive('rubbish',mine,'typical'),{yours:y,kind:'typical'})});
+
+test('where you hold it: no hold changes nothing, and a hold changes the flight only a little, the right way',async()=>{const{suits}=await import('./suggest.js'),y=P.TYPICAL,n=P.useBarrel(y,'littler'),t=[1,1,1];
+ assert.deepEqual(C.compare(y,n,t,''),C.compare(y,n,t));const f=C.compare(y,n,t,'front'),k=C.compare(y,n,t,'back');assert.ok(C.ahead(y,f.A,'front')>0&&C.ahead(y,f.A,'back')<0);
+ assert.ok(f.a.path[0][2]!==k.a.path[0][2]);assert.ok(Math.abs(f.a.pitch-k.a.pitch)>.1&&Math.abs(f.a.pitch-k.a.pitch)<2);assert.match(C.holdFlight(n,f.B,t,'front'),/in front of its balance point.*less than 1/);assert.equal(C.holdFlight(n,f.B,t,''),'');
+ for(const x of P.BARRELS)if(!x.formKnown)assert.equal(suits(x,'front'),'')});
+
+test('the treble 20 view: narrow flights, long points and slim barrels leave more room, and the points are where we say',async()=>{const R=await import('./treble.js'),y=P.TYPICAL,t=[1,1,1],at=R.spots('tight',8.5),room=(b,q=at)=>R.room(b,C.compare(y,b,t).b,q),me=room(y);
+ assert.deepEqual(R.spots('tight',9.5).map(R.inBed),[true,true,true]);assert.deepEqual(R.spots('loose',7).map(R.inBed),[false,true,false]);
+ for(const b of[{...y,flight:1},{...y,flight:4},{...y,point:40}])assert.ok(room(b).way>me.way+.08);assert.ok(room({...y,dia:8.5}).way<me.way);assert.deepEqual(room(y),me);for(const v of[me.see,me.way])assert.ok(v>=0&&v<=1);
+ assert.match(R.roomWords(me,room({...y,flight:1}),false),/a lot more room/);assert.match(R.roomWords(me,me,true),/same room/)});
+
+test('throwing three: the same hands give the same throw, no two throws match, and darts stay apart in the board',async()=>{const K=await import('./clash.js'),d=K.ready(P.TYPICAL,[1,1,1]),go=(g,s)=>K.three(d,K.releases(g,s)),xy=l=>l.map(p=>[p.x,p.y]);
+ assert.deepEqual(xy(go('tight',7)),xy(go('tight',7)));assert.notDeepEqual(xy(go('tight',7)),xy(go('tight',8)));const wide=g=>{let n=0;for(let i=0;i<80;i++)for(const p of go(g,i)){assert.ok(Number.isFinite(p.x+p.y+p.up+p.side));n+=Math.hypot(p.x,p.y-103.4)}return n/240};assert.ok(wide('loose')>wide('tight')*1.4);
+ const t=K.tally(d,'tight'),l=K.tally(d,'loose');assert.ok(t.hit>l.hit&&t.off<=t.hit&&t.out<.15);assert.deepEqual(K.score([0,103.4]),[60,'treble 20']);assert.deepEqual(K.score([0,0]),[50,'bull']);assert.deepEqual(K.score([40,110])[0],1);assert.deepEqual(K.score([-166,0]),[22,'double 11']);assert.equal(K.score([0,180])[0],0)});
+test('recorded sounds: a harder hit picks a harder clatter, never the same take twice running',async()=>{const{choose}=await import('./sound.js');const S=await import('./samples.js');assert.deepEqual(Object.keys(S.TAKES),['thud','smack','clatter','wire','brush']);assert.ok(Object.values(S.TAKES).every(l=>l.length>=4));for(let k=0;k<500;k++){const p=k%12,i=choose(12,undefined,p);assert.ok(i>=0&&i<12&&i!==p);const h=choose(12,1,p),s=choose(12,0,p);assert.ok(h>=9&&h<12&&s>=0&&s<=3&&h!==p&&s!==p)}});
+
+test('flights never pass through each other: at rest, in the still picture, and only for a blink while a dart lands',async()=>{const K=await import('./clash.js'),R=await import('./treble.js'),any=S=>S.some((a,i)=>S.some((b,j)=>j>i&&K.crossing(a,b)));
+ const apart={x:0,y:0,up:0,side:0,roll:0},y=P.TYPICAL;assert.ok(K.crossing(K.solid(y,apart),K.solid(y,{...apart,x:8})));assert.ok(!K.crossing(K.solid(y,apart),K.solid(y,{...apart,x:50})));
+ for(const flight of[0,1,4])for(const g of['tight','loose']){const b={...y,flight},d=K.ready(b,[1,1,1]);let rest=0,seen=0,all=0;for(let i=0;i<100;i++){const l=K.three(d,K.releases(g,i));rest+=any(l.filter(q=>!q.out).map(q=>K.solid(b,q)));if(l.some(q=>q.out))continue;for(let t=0;t<2.6;t+=1/60){all++;seen+=any([0,1,2].map(k=>K.moment(l,k,t)).filter(Boolean).map(q=>K.solid(b,q)))}}
+  assert.ok(rest<=1,`${flight} ${g} ${rest}`);assert.ok(seen/all<.02,`${flight} ${g} ${seen/all}`);
+  const still=R.spots(g,b.dia).reduce((l,[x,y],i)=>K.settle([...l,{dart:{b},x,y,up:.1,side:0,roll:R.ROLLS[i]}]),[]);assert.ok(!any(still.map(q=>K.solid(b,q))))}});
+test('on a thin wire board the first dart hardly ever bounces out; later ones do more often',async()=>{const K=await import('./clash.js'),d=K.ready(P.TYPICAL,[1,1,1]),out=[0,0,0];for(let i=0;i<1500;i++)K.three(d,K.releases('tight',i*31+5)).forEach((q,k)=>{if(q.out)out[k]++});assert.ok(out[0]/1500<.005,out.join());assert.ok(out[1]>out[0]*4&&out[2]>out[0]*4,out.join())});
+test('phone sounds are proper sound files, and never clip',async()=>{const{wav}=await import('./sound.js'),v=new DataView(wav(new Float32Array([0,1,-1,.5]),32000,2,.5));assert.equal(v.byteLength,60);assert.equal(v.getUint32(0),0x52494646);assert.equal(v.getUint32(24,true),32000);assert.equal(v.getUint32(40,true),16);for(let i=44;i<60;i+=2)assert.ok(Math.abs(v.getInt16(i,true))<=32000);assert.ok(v.getInt16(50,true)>v.getInt16(48,true))});

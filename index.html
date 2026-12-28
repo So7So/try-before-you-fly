@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Try Before You Fly</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A darts builder: pick barrels, stems, points and flights from popular brands, or set your own sizes, and compare the result with the dart you throw now. Both darts then fly to the board in 3D slow motion or as a strobe trail, with plain words on how it flies and feels. Crimson arena look with tall lettering.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Figtree:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<header><b>Try Before You Fly</b><span><button id="save">Save</button><button id="share">Share</button></span></header>
+<main>
+<section id="stage" aria-label="Your darts"><button id="snd" hidden>Mute</button><canvas id="c"></canvas><div id="flat"></div><h1 id="title"></h1><p id="sub"></p><span id="mark" aria-hidden="true"></span><button id="zoom" aria-pressed="false">Zoom in</button><div id="who" role="group" aria-label="Which dart to change, or compare both"></div><span id="bal" class="bal">Balance</span><span id="bal2" class="bal"></span><span id="grip1" class="gripped" aria-hidden="true"></span><span id="grip2" class="gripped" aria-hidden="true"></span><svg id="tape" aria-hidden="true"></svg><span id="mini" aria-hidden="true"></span><span id="rowa" class="row" aria-hidden="true">New</span><span id="rowb" class="row" aria-hidden="true"></span><p id="tag"></p><span id="lnew" class="fly" aria-hidden="true" hidden>New</span><span id="lold" class="fly" aria-hidden="true" hidden></span></section>
+<section id="panel">
+<div id="build">
+<button id="meters" class="meters" aria-describedby="mtip"></button><span id="mtip" hidden>Tap to see what these mean</span>
+<div id="rows"></div>
+<button id="hold"><svg></svg><span><small></small><b></b></span><i aria-hidden="true"></i></button>
+<div id="cmp" hidden><p id="key"></p><div id="diff"></div><p class="small" id="alike"></p></div>
+<p class="small" id="told"></p>
+<p id="fit" role="status"></p>
+<button id="like" hidden></button>
+<div id="bar"><p id="guide"></p><button id="help" class="link">Help me choose</button><button id="mine" class="link" hidden>Use my saved dart</button><button id="set" class="link"></button></div>
+<div id="dock" class="dock"><div id="specs"></div><button class="go" id="go">Throw both</button></div>
+</div>
+<div id="fly" hidden>
+<button class="wide" id="totreble">See three in the treble 20</button>
+<div id="verdict" aria-live="polite"><p id="watch">Watch them land, then see what changed.</p><div id="found" hidden><p class="lead">In the air</p><p class="say" id="air"></p><p id="worth"></p><p class="small" id="held"></p><p class="lead">In your hand</p><p class="say" id="feel"></p><p class="small" id="fit2"></p></div></div>
+<div id="based"><p class="small" id="throwis"></p><button id="how" class="link">Change the throw</button></div>
+<div id="replay"><label class="small" for="t">Drag through the throw</label><input id="t" type="range" min="0" max="1000" value="0">
+<div class="seg" id="mode" role="group" aria-label="How to show the throw"></div>
+<div class="seg" id="cam" role="group" aria-label="Camera"></div>
+<button class="wide" id="ex" aria-pressed="false">Exaggerate the wobble</button></div>
+<div id="nums" class="nums"></div>
+<p class="small" id="sure"></p>
+<details id="work"><summary>How we worked this out</summary><div id="sums" class="sums"></div></details>
+<div id="fdock" class="dock two2"><button id="back">Change a part</button><button class="go" id="play">Throw again</button></div>
+</div>
+<div id="treb" hidden>
+<p class="small" id="threw" role="status"></p>
+<p class="say" id="roomsay"></p>
+<div class="seg" id="tgroup" role="group" aria-label="How close together the darts are"></div>
+<div class="seg" id="tcam" role="group" aria-label="Where you look from"></div>
+<div id="tnums" class="nums"></div>
+<p class="small">Narrow flights, slim barrels and longer points usually leave more room. This shows room, not accuracy: you pick the grouping, and both darts get exactly the same three throws. How they bounce is our estimate.</p>
+<details><summary>How we worked this out</summary><div class="sums"><p>We put three darts in the board at the angle they land with your throw, using their real sizes. Then we check every part of the treble 24 times, moving the points up to 2 mm and turning the flights each time.</p><p><b>Clear way in</b> is the share of the treble your next dart can reach without touching one already there. It comes in along the path we worked out for it. In real life a dart can brush past a flight and still go in, so this is stricter than the board.</p><p><b>Treble you can see</b> is from the throw line, with your eyes level with the bull and 2.3 metres away. We’ve assumed the points go 8 mm into the board.</p><p><b>Throw three</b> gives each dart a slightly different release. For a tight group that’s about a tenth of a degree and 2 centimetres a second, which is enough to land it somewhere else every time. Where darts touch, we work out the knock from their weight, balance and thickness.</p><p><b>Hits, knocks and bounce-outs</b> are counted over 150 groups of three with each dart. How springy a hit is, and how much a dart in the board gives way, are our guesses, because we found no tests to go on. The board has very thin wire, so the first dart hardly ever bounces out; later ones can hit a dart already there. Flights turn and lean apart where they meet; real ones also bend. The treble is 8 mm high, from the <a href="https://site.dartswdf.com/rules/approved-by-wdf/">World Darts Federation’s board rules</a>.</p></div></details>
+<div class="tlinks"><button id="tothrow" class="link">See the flight</button></div>
+<div class="dock two2"><button id="tback">Change a part</button><button class="go" id="throw3">Throw three</button></div>
+</div>
+<footer><p>Free, with nothing for sale. The up and down wobble is worked out using a method from <a href="https://doi.org/10.1007/s12283-018-0279-9">James and Potts (2018)</a>, used under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Side to side wobble, spin and how your fingers push aren't included.</p><p id="src"></p><p>Not connected with any player, brand or darts organisation named here.</p></footer>
+</section></main>
+<dialog id="qsheet" aria-labelledby="qh"><h2 id="qh" tabindex="-1"></h2><p class="small" id="qp"></p><div id="qfind"><label for="q">Find it by maker or name</label><input id="q" type="search" autocomplete="off" placeholder="Foxfire, Target…"><div id="qlist"></div></div><div id="qsize" class="wrap"></div><button class="wide" id="qno"></button></dialog>
+<dialog id="psheet" aria-labelledby="ph"><h2 id="ph">Start from a player’s setup</h2><p class="small">Fills in the whole of your new dart. Then change any part you like. These are as reported by makers, shops and sports news, and players often change their darts. We’re not connected with any player.</p><div id="plist"></div><p class="small">Listed only where trusted sources agree.</p><button class="wide" data-close>Close</button></dialog>
+<dialog id="ssheet" aria-labelledby="sh"><h2 id="sh" tabindex="-1">Saved darts</h2><button class="wide" id="keep"></button><p class="small" id="snote" role="status"></p><div id="slist"></div><button class="wide" data-close>Close</button></dialog>
+<dialog id="parts" aria-labelledby="ptitle"><div id="phead"><h2 id="ptitle" tabindex="-1"></h2><button id="filter">Filters</button><button id="pdone" data-close>Done</button><button id="pmeters" class="meters"></button></div>
+<div id="tools"><button id="size" class="link">Set your own size</button><button id="help2" class="link">Help me choose</button></div>
+<div id="dots" class="dots" role="group" aria-label="Flight colour"></div>
+<p class="small" id="pguide"></p>
+<div id="list" role="group" aria-labelledby="ptitle"></div><button id="all" class="wide"></button>
+<details id="more"><summary>More</summary><dl id="facts"></dl><p class="small" id="psrc"></p></details>
+<p id="pnote" role="status"></p></dialog>
+<dialog id="wsheet" aria-labelledby="wh"><p class="small" id="wn"></p><h2 id="wh" tabindex="-1"></h2><p class="small" id="wp"></p><div id="wlist"></div><button class="wide" id="wback"></button></dialog>
+<dialog id="msheet" aria-labelledby="mh"><h2 id="mh"></h2><p class="small" id="mkey"></p><div id="mlist"></div><button class="wide" data-close>Close</button></dialog>
+<dialog id="fsheet" aria-labelledby="fh"><div id="ftop"><h2 id="fh">Filters</h2><button id="clear" class="link">Clear all</button></div><div id="ftabs" class="wrap" role="group" aria-label="Kind of filter"></div><div id="facets"></div><button id="done" class="wide" data-close></button></dialog>
+<dialog id="osheet" aria-label="Set your own size"><h2>Set your own size</h2><div id="sliders"></div><button class="wide" data-close>Done</button></dialog>
+<dialog id="tsheet" aria-labelledby="th"><h2 id="th">How do you throw?</h2><p class="small">Not sure? Leave them on Typical. To check, film a throw from the side in slow motion and pause it as the dart leaves your hand.</p><div id="throws"></div><button class="wide" data-close>Throw like this</button></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js"></script></body></html>

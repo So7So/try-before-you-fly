@@ -1,0 +1,1 @@
+{"name":"try-before-you-fly","private":true,"type":"module","scripts":{"test":"node --test"}}
