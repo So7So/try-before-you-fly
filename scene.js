@@ -17,7 +17,8 @@ export function scene(canvas){
  const pm=new T.PMREMGenerator(gl);s.environment=pm.fromScene(room,.03).texture;pm.dispose();
  s.add(new T.HemisphereLight('#ffe9dc','#5a0a22',.7));
  const spot=new T.SpotLight('#fff1e0',900,0,.32,.5,2);spot.position.set(8,15,13);spot.target.position.set(BX,BY,0);spot.castShadow=true;spot.shadow.mapSize.set(2048,2048);spot.shadow.camera.near=8;spot.shadow.camera.far=32;spot.shadow.bias=-.0004;spot.shadow.radius=4;s.add(spot,spot.target);
- const face20=new T.DirectionalLight('#fff1e0',2.6);face20.position.set(BX-10,BY+7,LANE/2+3);face20.target=spot.target;face20.visible=false;s.add(face20); // only for the treble 20, where the flights face away from the spotlight
+ const face20=new T.DirectionalLight('#fff1e0',2.6);face20.position.set(BX-10,BY+7,LANE/2+3);face20.target=spot.target;face20.visible=false;s.add(face20);const rear=new T.HemisphereLight('#fff6ea','#ffe2cc',2.4);rear.visible=false;s.add(rear); // softens the replay from behind the dart, where the flights are nearly edge on
+ // only for the treble 20, where the flights face away from the spotlight
  // board
  const board=new T.Group();{const Q=2048,k=Q/2/2.255,mid=Q/2,R=v=>v*k,sheet=()=>{const c=document.createElement('canvas');c.width=c.height=Q;return c},c=sheet(),g=c.getContext('2d'),dice=(i,n)=>{const v=Math.sin(i*n)*43758.5453;return v-Math.floor(v)};
   const ring=(a,b,A,Z,f)=>{g.beginPath();g.arc(mid,mid,R(b),A,Z);g.arc(mid,mid,R(a),Z,A,true);g.fillStyle=f;g.fill()};g.fillStyle='#100d0e';g.fillRect(0,0,Q,Q);
@@ -43,34 +44,51 @@ export function scene(canvas){
   const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d'),q=x.createRadialGradient(16,16,2,16,16,15);q.addColorStop(0,'#fff');q.addColorStop(.6,'rgba(255,220,200,.7)');q.addColorStop(1,'rgba(255,200,180,0)');x.fillStyle=q;x.fillRect(0,0,32,32);
   s.add(new T.Points(g,new T.PointsMaterial({map:new T.CanvasTexture(c),size:.3,transparent:true,opacity:.6,depthWrite:false,color:'#ffd9c4'})))}
  // one dart: tip at the origin, pointing along +x
+ // Flights are thin film, not solid plastic: a soft sheen, a slight curve, some light coming through from behind, and darker where the wings meet.
+ const FILM={take:.88,rich:1.35,thru:.6,curve:.2,crease:.62};
+ const film=o=>{const q=new T.MeshStandardMaterial({metalness:0,roughness:.66,side:T.DoubleSide,...o});q.userData.env=.7;q.onBeforeCompile=filmShader;q.customProgramCacheKey=()=>'film';return q};
+ function filmShader(p){
+  p.vertexShader=p.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vFilm;varying vec3 vAcross;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFilm=position.xy;vAcross=normalize(normalMatrix*vec3(0.,1.,0.));');
+  p.fragmentShader=p.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vFilm;varying vec3 vAcross;')
+   .replace('#include <color_fragment>',`#include <color_fragment>\nvec3 rich=pow(diffuseColor.rgb,vec3(${FILM.rich.toFixed(3)}));diffuseColor.rgb=rich*max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))/max(rich.r,max(rich.g,rich.b))*${FILM.take.toFixed(3)}*mix(${FILM.crease.toFixed(3)},1.,smoothstep(0.,.075,abs(vFilm.y)));`)
+   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>\nnormal=normalize(normal+faceDirection*vAcross*${FILM.curve.toFixed(3)}*(abs(vFilm.y)/.12-1.)*sign(vFilm.y));`)
+   .replace('#include <lights_physical_pars_fragment>',`#include <lights_physical_pars_fragment>
+void RE_Direct_Film(const in IncidentLight l,const in vec3 pos,const in vec3 n,const in vec3 v,const in vec3 cn,const in PhysicalMaterial m,inout ReflectedLight o){
+ RE_Direct_Physical(l,pos,n,v,cn,m,o);
+ o.directDiffuse+=saturate(-dot(n,l.direction))*l.color*BRDF_Lambert(m.diffuseColor)*${FILM.thru.toFixed(3)};}
+#undef RE_Direct
+#define RE_Direct RE_Direct_Film`)
+   .replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>\niblIrradiance=mix(iblIrradiance,getIBLIrradiance(-geometryNormal),${FILM.thru.toFixed(3)});`)}
  function make(b){const g=new T.Group(),m=(o)=>new T.MeshStandardMaterial(o),geo0=pts=>new T.LatheGeometry(pts.map(([x,r])=>new T.Vector2(Math.max(0,r)*M,x*M)),56),lathe=(pts,mat,part)=>{const q=new T.Mesh(geo0(pts),mat);q.rotation.z=Math.PI/2;q.castShadow=true;q.userData.part=part;g.add(q);
    // a thin bright edge, only shown on the part being changed
    const n=pts.length-1,h=new T.Mesh(geo0([[pts[0][0]-RIM,0],...pts.map(([x,r],i)=>[x+(i===0?-RIM:i===n?RIM:0),r+RIM]),[pts[n][0]+RIM,0]]),new T.MeshBasicMaterial({color:'#ffcf9e',side:T.BackSide,toneMapped:false}));h.rotation.z=Math.PI/2;h.userData.rim=part;h.visible=false;g.add(h)};
   lathe([[0,.02],[4,.5],[14,1.1],[b.point,1.15]],m({color:'#c9c9c6',metalness:1,roughness:.28}),'point');
   const kind=grip(b)?.grip||'rings',from=kind==='rings'?.14:kind==='pixel'?.52:1;const pts=[[b.point,0]];for(let i=0;i<=260;i++){const t=i/260,x=b.point+t*b.len,groove=t>from&&t<.9&&((t*b.len)%2)<.7?.22:0;pts.push([x,radius(b.form,b.dia,t)-groove])}pts.push([b.point+b.len,0]);
   lathe(pts,m({color:'#d6d7da',metalness:1,roughness:.24,...(kind==='rings'?{}:{map:cut(kind),bumpMap:cut(kind),bumpScale:1.5})}),'barrel');
-  const S0=b.point+b.len,S1=S0+b.stem-SLOT,one=onePiece(b),plastic=()=>m({color:COLOURS[b.col],roughness:.32,metalness:.05});
+  const S0=b.point+b.len,S1=S0+b.stem-SLOT,one=onePiece(b),plastic=()=>m({color:COLOURS[b.col],roughness:.5,metalness:0});
   if(!one)lathe([[S0,2.7],[S0+2,2.7],[S0+3,2.1],[S1-6,1.9],[S1,2.3],[S1+SLOT-1,1.5],[S1+SLOT,.1]],m({color:'#141015',roughness:.35,metalness:.1}),'stem');
   else{ // moulded in one: a collar, then a stem with four ridges that run into the wings, all one colour
    const L=SHAPES[shape(b)].at(-1)[0],p=[[S0,0],[S0,3],[S0+2.2,3],[S0+2.8,2.9]];for(let i=0;i<=16;i++)p.push([S0+3+(S1-S0-3)*i/16,2.9-.35*i/16]);p.push([S1,0]);lathe(p,plastic(),'stem');
    const body=g.children.at(-2).geometry,v=body.attributes.position;for(let i=0;i<v.count;i++){const x=v.getX(i),y=v.getY(i)/M,z=v.getZ(i),d=Math.min(1,Math.max(0,(y-S0-2.6)/2)),q=1-.42*d*Math.abs(Math.sin(2*(Math.atan2(z,x)-Math.PI/4)));v.setX(i,x*q);v.setZ(i,z*q)}body.computeVertexNormals();
    const spine=new T.Mesh(geo0([[S1-.5,1.6],[S1+4,1.3],[S1+L*.6,.8],[S1+L-.6,.45],[S1+L,0]]),plastic());spine.rotation.z=Math.PI/2;spine.castShadow=true;spine.userData.part='flight';g.add(spine)}
   const o=SHAPES[shape(b)],sh=new T.Shape();o.forEach((v,i)=>i?sh.lineTo(-(S1+v[0])*M,v[1]*M):sh.moveTo(-(S1+v[0])*M,v[1]*M));
-  const geo=new T.ShapeGeometry(sh),mat=m({color:COLOURS[b.col],roughness:one?.32:.5,metalness:.05,side:T.DoubleSide}),edge=new T.LineBasicMaterial({color:b.col===2?'#f4e3cf':'#7a4a1c'}),line=new T.BufferGeometry().setFromPoints(o.map(v=>new T.Vector3(-(S1+v[0])*M,v[1]*M,0)));
-  for(let i=0;i<4;i++){const f=new T.Mesh(geo,mat);f.castShadow=true;f.rotation.x=Math.PI/4+i*Math.PI/2;const l=new T.Line(line,edge);l.rotation.x=f.rotation.x;f.userData.part=l.userData.part='flight';g.add(f,l)}return g}
- const fade=(g,a)=>g.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=a;o.castShadow=false}});
+  const geo=new T.ShapeGeometry(sh),mat=film({color:COLOURS[b.col],roughness:one?.55:.66}),edge=new T.LineBasicMaterial({color:b.col===2?'#f4e3cf':'#7a4a1c'}),line=new T.BufferGeometry().setFromPoints(o.map(v=>new T.Vector3(-(S1+v[0])*M,v[1]*M,0)));
+  for(let i=0;i<4;i++){const f=new T.Mesh(geo,mat);f.castShadow=f.receiveShadow=true;f.rotation.x=Math.PI/4+i*Math.PI/2;const l=new T.Line(line,edge);l.rotation.x=f.rotation.x;f.userData.part=l.userData.part='flight';g.add(f,l)}g.traverse(q=>{if(q.material?.userData.env)q.material.envMapIntensity=q.material.userData.env});return g}
+ const fade=(g,a)=>g.traverse(o=>{if(o.material){const was=o.material;o.material=was.clone();o.material.onBeforeCompile=was.onBeforeCompile;o.material.customProgramCacheKey=was.customProgramCacheKey;o.material.transparent=true;o.material.opacity=a;o.castShadow=false}});
  const kill=g=>{s.remove(g);g.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})};
  let D,trio=null,Mine,front='',seen=null,then=0,Bn,sa=[],sb=[],W=1,H=1;
  function darts(yours,next){if(trio){[...trio.yours,...trio.next].forEach(kill);trio=null}[Mine,Bn,...sa,...sb].forEach(g=>g&&kill(g));Mine=make(yours);Bn=make(next);const copies=b=>Array.from({length:MOMENTS-1},()=>{const g=make(b);fade(g,.34);s.add(g);return g});sa=copies(yours);sb=copies(next);s.add(Mine,Bn);D={yours,next}}
  // fade every part except one; no part = everything as normal
- const lit=(g,part,rim,own=1,rest=.3)=>{const k=part+rim;if(g.userData.lit===k)return;g.userData.lit=k;g.traverse(o=>{const p=o.userData.part;if(o.userData.rim)o.visible=rim&&o.userData.rim===part;if(!p)return;const m=o.material;m.userData.base??=m.color.clone();const v=!part?1:p===part?own:rest;m.color.copy(m.userData.base).multiplyScalar(v);if('envMapIntensity'in m)m.envMapIntensity=v})};
+ const lit=(g,part,rim,own=1,rest=.3)=>{const k=part+rim;if(g.userData.lit===k)return;g.userData.lit=k;g.traverse(o=>{const p=o.userData.part;if(o.userData.rim)o.visible=rim&&o.userData.rim===part;if(!p)return;const m=o.material;m.userData.base??=m.color.clone();const v=!part?1:p===part?own:rest;m.color.copy(m.userData.base).multiplyScalar(v);if('envMapIntensity'in m)m.envMapIntensity=v*(m.userData.env??1)})};
  const look=(x,y,z,d,yaw,pitch,fov)=>{const a=yaw*Math.PI/180,p=pitch*Math.PI/180;cam.fov=fov;cam.position.set(x+d*Math.sin(a)*Math.cos(p),y+d*Math.sin(p),z+d*Math.cos(a)*Math.cos(p));cam.updateProjectionMatrix();cam.lookAt(x,y,z)};
+ // how far you can turn the view: right round the front of the board, never behind it. turned = the part of your drag that counted
+ const lim=(v,a,b)=>Math.max(a,Math.min(b,v)),turned={yaw:0,pitch:0},TILT=[-60,75],spin=(base,v,max=-4,min=-176)=>base+(turned.yaw=lim(v,min-base,max-base)),tip=(base,v)=>base+(turned.pitch=lim(v,TILT[0]-base,TILT[1]-base));
  const wide=(w,d)=>2*Math.atan(w/2/d/(W/H))*180/Math.PI; // field of view that shows a given width
  const put=(g,f,u,cg,z,size,ex)=>{const q=spotOn(f.path,u);let th=q[2];if(ex){const d=1/(f.path.length-1),p=spotOn(f.path,u-d),r=spotOn(f.path,u+d),a=Math.atan2(r[1]-p[1],r[0]-p[0]);th=a+(th-a)*2}g.visible=true;g.scale.setScalar(size);g.rotation.set(0,0,th);g.position.set(q[0]*10+cg*M*Math.cos(q[2]),q[1]*10+cg*M*Math.sin(q[2]),z);return q};
  const rest=on=>{if(trio)for(const g of[...trio.yours,...trio.next])g.visible=on};
- return{size(){W=canvas.clientWidth;H=canvas.clientHeight;gl.setPixelRatio(Math.min(2,devicePixelRatio||1));gl.setSize(W,H,false);cam.aspect=W/H},darts,
+ return{turned,size(){W=canvas.clientWidth;H=canvas.clientHeight;gl.setPixelRatio(Math.min(2,devicePixelRatio||1));gl.setSize(W,H,false);cam.aspect=W/H},darts,
   // The dart being changed is large, with the other tiny at the bottom left. Comparing: both the same size, new above yours, lined up at the front of the part. Returns true while still moving.
-  build({tw,turn,who,part,zoomed,cmp,snap}){board.visible=false;rest(false);for(const g of[...sa,...sb])g.visible=false;if(front!==who+cmp){front=who+cmp;snap=true}
+  build({tw,turn,who,part,zoomed,cmp,snap}){board.visible=face20.visible=rear.visible=false;rest(false);for(const g of[...sa,...sb])g.visible=false;if(front!==who+cmp){front=who+cmp;snap=true}
    const F=who==='next'?Bn:Mine,O=who==='next'?Mine:Bn,all=b=>span(b,'all')[1],asp=W/H,small=H<480;let want;
    if(cmp){const start=b=>zoomed?span(b,part)[0]:b.point,len=b=>zoomed?span(b,part)[1]-span(b,part)[0]:all(b)-b.point,L=Math.max(len(D.next),len(D.yours)),lead=zoomed?0:Math.max(D.next.point,D.yours.point),flights=!zoomed||part==='flight',w=Math.max((L+lead)*(zoomed?1.5:1.12),flights?asp*146:72);
     want=[start(D.next)+(L-lead)/2,start(D.yours)+(L-lead)/2,w,small?36:40,small?57:60]}
@@ -84,24 +102,29 @@ export function scene(canvas){
   // where a point on a dart is on the screen: mm from the tip, and mm above the middle
   spot(who,mm,up=0){const F=who==='next'?Bn:Mine,v=new T.Vector3(-mm*M,0,0);F.updateMatrixWorld();F.localToWorld(v);v.y+=up*M;v.project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H]},
   // three of each dart in the treble 20, yours on the left and new on the right, from where you stand or from the side
-  treble(r,{poses,side,yaw,pitch}){board.visible=face20.visible=true;seen=null;for(const g of[Mine,Bn,...sa,...sb])g.visible=false;trio??=Object.fromEntries(['yours','next'].map(w=>[w,[0,1,2].map(()=>{const g=make(D[w]);s.add(g);return g})]));
-   const half=W/2,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),d=Math.hypot(EYE[2],103)*M;cam.aspect=half/H;gl.setScissorTest(true);
-   for(const[i,w]of[[0,'yours'],[1,'next']]){rest(false);trio[w].forEach((g,k)=>{const q=poses[w][k];g.visible=!!q;if(!q)return;const t=axis(q.up,q.side);g.scale.setScalar(1);g.rotation.set(q.roll,q.side,-q.up,'ZYX');g.position.set(BX-(q.z-DEEP*t[2])*M,BY+(q.y-DEEP*t[1])*M,LANE/2+(q.x-DEEP*t[0])*M)});
-    const mm=Math.max(side?215:78,(side?120:92)*half/H),v=2*Math.atan(mm*M/2/d/(half/H))*180/Math.PI;look(BX-(side?.72:0),BY+1.2,LANE/2,d,cl((side?-32:-90)+yaw,-90,-5),cl((side?4:-2.6)+pitch,-10,50),v);
+  treble(r,{poses,side,yaw,pitch,solo}){rear.visible=false;board.visible=face20.visible=true;seen=null;for(const g of[Mine,Bn,...sa,...sb])g.visible=false;trio??=Object.fromEntries(['yours','next'].map(w=>[w,[0,1,2].map(()=>{const g=make(D[w]);s.add(g);return g})]));
+   const shown=solo?['next']:['yours','next'],half=W/shown.length,d=Math.hypot(EYE[2],103)*M;cam.aspect=half/H;gl.setScissorTest(true);
+   for(const[i,w]of shown.entries()){rest(false);trio[w].forEach((g,k)=>{const q=poses[w][k];g.visible=!!q;if(!q)return;const t=axis(q.up,q.side);g.scale.setScalar(1);g.rotation.set(q.roll,q.side,-q.up,'ZYX');g.position.set(BX-(q.z-DEEP*t[2])*M,BY+(q.y-DEEP*t[1])*M,LANE/2+(q.x-DEEP*t[0])*M)});
+    // the further round you turn, the wider the view, so the flights stay in the picture
+    const a=spin(side?-32:-90,yaw),p=tip(side?4:-2.6,pitch),k=Math.min(1,Math.hypot(a+90,p)/55),mix=(x,y)=>x+(y-x)*k,mm=Math.max(mix(78,215),mix(92,120)*half/H),v=2*Math.atan(mm*M/2/d/(half/H))*180/Math.PI;look(BX-.72*k,BY+1.2,LANE/2,d,a,p,v);
     gl.setViewport(i*half,0,half,H);gl.setScissor(i*half,0,half,H);gl.render(s,cam)}
    face20.visible=false;gl.setScissorTest(false);gl.setViewport(0,0,W,H);cam.aspect=W/H},
   // the flight end of a dart in the throw, for its label
   tail(who){const g=who==='next'?Bn:Mine,v=new T.Vector3(-span(D[who],'all')[1]*M*.93,0,0);g.updateMatrixWorld();g.localToWorld(v);v.project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H]},
   // which part of which dart is at this place on the screen. Generous, because a point is thin and a thumb isn't.
   hit(x,y){let best=null;for(const[who,g]of[['next',Bn],['yours',Mine]]){g.updateMatrixWorld();const v=new T.Vector3(),at=mm=>{v.set(-mm*M,0,0);g.localToWorld(v);v.project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H]};for(const part of['point','barrel','stem','flight']){const[a,z]=span(D[who],part),p=at(a),q=at(z),t=(x-p[0])/(q[0]-p[0]);if(t<0||t>1)continue;const d=Math.abs(y-(p[1]+(q[1]-p[1])*t));if(d<40&&(!best||d<best.d))best={who,part,d}}}return best},
-  throw(r,o){board.visible=true;rest(false);seen=null;lit(Mine,'',false);lit(Bn,'',false);const{u,strobe,side,yaw,pitch,ex,still,after}=o,big=strobe?BIG:1;const q=put(Bn,r.b,u,r.B.cg,0,big,ex);put(Mine,r.a,u,r.A.cg,LANE,big,ex);const n=MOMENTS-1,k=Math.floor(u*n+1e-6);
-   for(let i=0;i<n;i++){const on=strobe&&i<=k&&(i/n<u);sa[i].visible=sb[i].visible=on;if(on){put(sa[i],r.a,i/n,r.A.cg,LANE,BIG,ex);put(sb[i],r.b,i/n,r.B.cg,0,BIG,ex)}}
+  throw(r,o){board.visible=true;face20.visible=rear.visible=!!o.chase;rest(false);seen=null;lit(Mine,'',false);lit(Bn,'',false);const{u,strobe,side,yaw,pitch,ex,still,after,left,solo,chase}=o,big=strobe?BIG:1,one=solo||r.same,zb=one?LANE/2:left?LANE:0,za=left?0:LANE;
+   // a left-handed throw is watched over the other shoulder: the same view, mirrored about the middle of the board
+   const see=(x,y,z,d,a,...more)=>left?look(x,y,LANE-z,d,180-a,...more):look(x,y,z,d,a,...more);const q=put(Bn,r.b,u,r.B.cg,zb,big,ex);put(Mine,r.a,u,r.A.cg,za,big,ex);const n=MOMENTS-1,k=Math.floor(u*n+1e-6);
+   for(let i=0;i<n;i++){const on=strobe&&i<=k&&(i/n<u);sa[i].visible=sb[i].visible=on;if(on){put(sa[i],r.a,i/n,r.A.cg,za,BIG,ex);put(sb[i],r.b,i/n,r.B.cg,zb,BIG,ex)}}
    const solid=u>=1;for(const g of[...sa,...sb])if(g.userData.solid!==solid){g.userData.solid=solid;const a=!solid?.34:sb.includes(g)?1:.5;g.traverse(o=>{if(o.material)o.material.opacity=a})}
-   Mine.visible=!r.same;if(r.same)sa.forEach(g=>g.visible=false);
-   const X=q[0]*10,Y=q[1]*10,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),P=cl((side?3:12)+pitch,-10,65);
-   if(strobe){const e=u*u*(3-2*u),mix=(a,b)=>a+(b-a)*e;look(mix(X+.4,side?9.8:6.9),mix(Y,.2),-.5,mix(8,side?26:19),cl((side?0:-36)+yaw,-85,35),P,mix(wide(7,8),side?wide(26,26):wide(23.5,19)))}
+   Mine.visible=!one;if(one)sa.forEach(g=>g.visible=false);
+   const X=q[0]*10,Y=q[1]*10,S=base=>{const v=spin(base,left?-yaw:yaw,35*(1-u));if(left)turned.yaw=-turned.yaw;return v},P=tip(side?3:12,pitch);
+   if(strobe){const e=u*u*(3-2*u),mix=(a,b)=>a+(b-a)*e;see(mix(X+.4,side?9.8:6.9),mix(Y,.2),-.5,mix(8,side?26:19),S(side?0:-36),P,mix(wide(7,8),side?wide(26,26):wide(23.5,19)))}
+   // a TV replay: the camera flies along behind the dart, facing the board. It rises less than half as much as the dart does, so you see the dart climb and then drop in.
+   else if(chase){const e=u*u*(3-2*u),mix=(a,b)=>a+(b-a)*e,mid=BY+(Y-BY)*.4;see(X-.4,mid+mix(.3,0),-.5,mix(3.3,4.2),S(-90),tip(mix(8,14),pitch),mix(37,47))}
    else if(still){ // the camera stands behind the thrower, then moves up to the board once the darts are in
-    const k=1-(1-after)**3,mix=(a,b)=>a+(b-a)*k;look(mix(side?10.3:10,X+.2),mix(side?.2:-.35,Y),mix(-.5,-.35),mix(side?26:19,5.6),cl((side?0:mix(-90,-26))+yaw,-90,35),cl((side?3:mix(3,12))+pitch,-10,65),mix(side?wide(24,26):wide(9,30),wide(side?3.1:3.3,4.6)))}
-   else{const e=u*u*u;look(X-.15+e*.35,Y,-.35,mix2(4.6,5.6,e),cl((side?0:-46+20*u)+yaw,-85,35),P,wide(side?3.1:3.3,4.6))}
+    const k=1-(1-after)**3,mix=(a,b)=>a+(b-a)*k;see(mix(side?10.3:10,X+.2),mix(side?.2:-.35,Y),mix(-.5,-.35),mix(side?26:19,5.6),S(side?0:mix(-90,-26)),tip(side?3:mix(3,12),pitch),mix(side?wide(24,26):wide(9,30),wide(side?3.1:3.3,4.6)))}
+   else{const e=u*u*u;see(X-.15+e*.35,Y,-.35,mix2(4.6,5.6,e),S(side?0:-46+20*u),P,wide(side?3.1:3.3,4.6))}
    gl.render(s,cam)}}}
 const mix2=(a,b,t)=>a+(b-a)*t;

@@ -15,15 +15,20 @@ const unlock=()=>{if(!players.length){const quiet=file(wav(new Float32Array(1600
 const viaPlayer=(d,hz,loud,pan)=>{const p=players[turn++%players.length];if(p.url)URL.revokeObjectURL(p.url);p.a.src=p.url=file(wav(d,hz,loud*1.5,pan));p.a.play().then(()=>{p.ok=true;refused=false}).catch(e=>{if(e.name==='NotAllowedError')refused=true})};
 // at: 0 to 1 picks from soft to hard; leave it out for any of them. Never the same one twice running.
 export const choose=(n,at,prev,rnd=Math.random)=>{let i=at===undefined?Math.floor(rnd()*n):Math.round(at*(n-1)+(rnd()*2-1)*1.5);i=Math.max(0,Math.min(n-1,i));return i===prev?(i+1<n?i+1:i-1):i};
-const play=(kind,pan,loud,at)=>{const l=takes?.[kind];if(!l)return false;const i=last[kind]=choose(l.length,at,last[kind]);if(phone&&players.length){viaPlayer(l[i],rate*vary(1,.05),vary(loud,.12),pan);return true}const s=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner?.();s.buffer=ctx.createBuffer(1,l[i].length,rate);s.buffer.copyToChannel(l[i],0);s.playbackRate.value=vary(1,.05);g.gain.value=vary(loud,.12)/3;s.connect(g);if(p){p.pan.value=pan;g.connect(p);p.connect(out)}else g.connect(out);s.start();return true};
+// Slow motion: the same recording dragged out and lowered together, like a TV replay. About 3 times slower, not as slow as the picture, which would be too deep to hear.
+// The drive adds a little grit higher up, so a phone's small speaker still carries it.
+export const SLOW=.32;let drag=1;export const setSlow=v=>{drag=v?SLOW:1};
+export function dragged(d,k){const n=Math.floor((d.length-1)/k),o=new Float32Array(n),g=i=>d[Math.max(0,Math.min(d.length-1,i))],D=2.2,T=Math.tanh(D);
+ for(let i=0;i<n;i++){const x=i*k,j=Math.floor(x),f=x-j,a=g(j-1),b=g(j),c=g(j+1),e=g(j+2),v=b+.5*f*(c-a+f*(2*a-5*b+4*c-e+f*(3*(b-c)+e-a)));o[i]=Math.tanh(v*D)/T*Math.min(1,(n-i)/(n*.2))}return o}
+const play=(kind,pan,loud,at)=>{const all=takes?.[kind];if(!all)return false;const i=last[kind]=choose(all.length,at,last[kind]),l={[i]:drag<1?dragged(all[i],drag):all[i]};if(phone&&players.length){viaPlayer(l[i],rate*vary(1,.05),vary(loud,.12),pan);return true}const s=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner?.();s.buffer=ctx.createBuffer(1,l[i].length,rate);s.buffer.copyToChannel(l[i],0);s.playbackRate.value=vary(1,.05);g.gain.value=vary(loud,.12)/3;s.connect(g);if(p){p.pan.value=pan;g.connect(p);p.connect(out)}else g.connect(out);s.start();return true};
 export const real=()=>!!takes;export const blocked=()=>phone?refused||!players.some(p=>p.ok):!ctx||ctx.state!=='running';
 if(typeof document!=='undefined')load();
 export const wake=()=>{if(!on)return;load();if(phone)unlock();else start()}; // phones only allow sound after a tap, so call this from one
 export const setOn=v=>{on=v;if(v&&(ctx||players.length))wake()};export const isOn=()=>on;
 const vary=(v,k=.12)=>v*(1+(Math.random()*2-1)*k);
 const env=(t,peak,len,pan)=>{const g=ctx.createGain(),p=ctx.createStereoPanner?.();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,peak),t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+len);if(p){p.pan.value=pan;g.connect(p);p.connect(out)}else g.connect(out);return g};
-const tone=(t,f0,f1,peak,len,pan,type='sine')=>{const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);o.connect(env(t,peak,len,pan));o.start(t);o.stop(t+len+.02)};
-const hiss=(t,kind,f,q,peak,len,pan)=>{const s=ctx.createBufferSource(),b=ctx.createBiquadFilter();s.buffer=noise;b.type=kind;b.frequency.value=f;b.Q.value=q;s.connect(b);b.connect(env(t,peak,len,pan));s.start(t,Math.random()*.3);s.stop(t+len+.02)};
+const tone=(t,f0,f1,peak,len,pan,type='sine')=>{f0*=drag;f1*=drag;len/=drag;const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);o.connect(env(t,peak,len,pan));o.start(t);o.stop(t+len+.02)};
+const hiss=(t,kind,f,q,peak,len,pan)=>{f*=drag;len/=drag;const s=ctx.createBufferSource(),b=ctx.createBiquadFilter();s.buffer=noise;b.type=kind;b.frequency.value=f;b.Q.value=q;s.connect(b);b.connect(env(t,peak,len,pan));s.loop=true;s.start(t,Math.random()*.3);s.stop(t+len+.02)};
 const ready=()=>on&&(phone&&players.length&&takes||start());
 // into the board: a soft low knock, and the crunch of the fibres
 export function thud(pan=0,loud=1){if(!ready()||play('thud',pan,.9*loud))return;const t=ctx.currentTime;tone(t,vary(190),vary(70),.8*loud,vary(.24),pan);hiss(t,'lowpass',vary(850),.7,1.1*loud,.11,pan);hiss(t,'bandpass',vary(2300),1.2,.35*loud,.04,pan)}
@@ -36,4 +41,4 @@ export function brush(pan=0){if(!ready()||play('brush',pan,.3))return;hiss(ctx.c
 // clipping a wire
 export function ping(pan=0){if(!ready()||play('wire',pan,.35))return;const t=ctx.currentTime,f=vary(2100);tone(t,f,f*.99,.2,.22,pan,'triangle');tone(t,f*2.41,f*2.4,.1,.12,pan)}
 // a dart on the floor
-export function drop(pan=0){if(!ready())return;[0,vary(110),vary(190),vary(240)].forEach((ms,i)=>setTimeout(()=>clatter(pan,.5-i*.12),ms))}
+export function drop(pan=0){if(!ready())return;[0,vary(110),vary(190),vary(240)].forEach((ms,i)=>setTimeout(()=>clatter(pan,.5-i*.12),ms/drag))}

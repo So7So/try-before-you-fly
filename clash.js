@@ -40,7 +40,7 @@ export function solid(b,q){const t=tail(q.up,q.side),su=Math.sin(q.up),cu=Math.c
 const high=(pts,d)=>{for(let i=1;i<pts.length;i++)if(d<=pts[i][0]){const[a,b]=[pts[i-1],pts[i]];return a[1]+(b[1]-a[1])*(d-a[0])/(b[0]-a[0]||1)}return 0};
 const cuts=(A,B)=>{for(const{w,n}of B.wings)for(const[p,q]of A.segs){const a=dot(add(p,B.root,-1),n),b=dot(add(q,B.root,-1),n);if(a*b>=0)continue;const c=add(add(p,add(q,p,-1),a/(a-b)),B.root,-1),d=dot(c,B.t),h=dot(c,w);if(d>=0&&d<=B.L&&h>=0&&h<=high(B.pts,d))return true}return false};
 // what three darts scored, in plain words. a and b had exactly the same three throws.
-export function scoreWords(a,b,who){const list=l=>l.map(p=>p.score[1]).join(', '),sum=l=>l.reduce((n,p)=>n+p.score[0],0),A=list(a),B=list(b);return A===B?`Both darts scored ${sum(a)}: ${A}.`:`${who} scored ${sum(a)}: ${A}. The new dart scored ${sum(b)}: ${B}. Both had the same three throws, but one set can be luck.`}
+export function scoreWords(a,b,who,solo=false){const list=l=>l.map(p=>p.score[1]).join(', '),sum=l=>l.reduce((n,p)=>n+p.score[0],0),A=list(a),B=list(b);return solo?`The new dart scored ${sum(b)}: ${B}.`:A===B?`Both darts scored ${sum(a)}: ${A}.`:`${who} scored ${sum(a)}: ${A}. The new dart scored ${sum(b)}: ${B}. Both had the same three throws, but one set can be luck.`}
 export const crossing=(A,B)=>Math.hypot(...add(A.mid,B.mid,-1))<70&&(cuts(A,B)||cuts(B,A));
 const TURNS=[0];for(let i=1;i<=9;i++)TURNS.push(i*Math.PI/36,-i*Math.PI/36);
 // The last of these has just arrived. It turns to the nearest gap; if there isn't one, the flight ends are pushed apart a little and it tries again. Points stay put.
@@ -53,7 +53,8 @@ export function settle(ps,old=[]){const q=ps.at(-1),was=ps.map(p=>[p.up,p.side])
 // Where dart k of a group is, t seconds after the first was thrown. null = not in sight. up0 and side0 are how it sat before later darts moved it.
 // pace: the wait between darts in seconds, and how fast everything moves
 // 2.5 seconds a throw is a normal tempo. The new dart follows yours by APART, so you hear both.
-export const TEMPO=2.5,APART=.4,paces=dart=>({real:{gap:TEMPO,rate:FLY*dart.speed/SPAN},slow:{gap:TEMPO,rate:.3}});
+// Slow motion is 6 times slower than real life, like a TV replay (see METERS.md).
+export const TEMPO=2.5,APART=.4,SLOWER=6,paces=dart=>{const rate=FLY*dart.speed/SPAN;return{real:{gap:TEMPO,rate},slow:{gap:TEMPO,rate:rate/SLOWER}}};
 export function moment(l,k,t,{gap,rate}={gap:GAP,rate:1}){const since=j=>(t-j*gap)*rate,q=l[k],lt=since(k);if(lt<0)return null;const s=SPAN*(1-lt/FLY),first=q.hits.find(h=>h.kind==='dart'),hs=Math.max(first?first.s:0,q.met&&!q.out?TOUCH:0),shake=(a,b)=>b<0?0:a*Math.sin(b*75)*Math.exp(-b*11),c=Math.max(0,s);
  let{x,y,up,side,roll}=q.from;if(s>hs)return{x:x+q.path[0]*s,y:y+q.path[1]*s,z:q.path[2]*s,up,side,roll};
  if(q.out){const e=lt-FLY*(1-hs/SPAN);return e>.9?null:{x:x+q.path[0]*hs+q.fall[0]*e,y:y+q.path[1]*hs+q.fall[1]*e-4900*e*e,z:q.path[2]*hs+q.fall[2]*e,up:up+e*4,side:side+e*3,roll:roll+e*5}}
