@@ -3,7 +3,8 @@ import{props,fly,aim,rad,deg}from'./flight.js';import{model,barrel,span,SLOT,BAR
 // each question: title, answers, the values used, a line of help, and a few words under each answer
 export const THROWS=[['How hard do you throw?',['Softly','Typical','Hard'],[5.4,6,7.2],'Think about the path your dart takes to the board.',['High arc','Gentle arc','Nearly flat']],
 ['Where does the point aim as you let go?',['Nearly level','Typical','Well up'],[-8,2.9,13],'Most darts leave the hand pointing slightly up.',null],
-['How soon does the point tip down?',['Slowly','Typical','Quickly'],[-150,-412,-650],'Left: leaving your hand. Right: a moment later.',['Stays up longer','Levels out','Dips early']]];
+['How soon does the point tip down?',['Slowly','Typical','Quickly'],[0,-150,-412],'Left: leaving your hand. Right: a moment later.',['Stays up longer','One smooth tip','Dips, then lifts again']]];
+// The turn at release, in degrees a second. 0 to -180 fits three filmed throws by a professional; -412 is the middle of the James and Potts throws, by amateurs. RESEARCH.md has the measurements.
 export const hand=t=>({v:THROWS[0][2][t[0]],tilt:THROWS[1][2][t[1]],rot:THROWS[2][2][t[2]]});
 // Where you hold the barrel, as a share of its length from the front. The three spots are our reading of front, middle and back.
 export const HOLDS={front:.2,middle:.5,back:.8};
