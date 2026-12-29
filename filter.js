@@ -7,7 +7,7 @@ const facet=(id,name,of,label,opts)=>({id,name,of,label,opts});
 const cap=s=>s[0].toUpperCase()+s.slice(1),bl=band(46,51),bd=band(6.5,7.1),sl=band(25,30);
 const brand=l=>facet('brand','Brand',x=>x.brand,v=>v,[...new Set(l.map(x=>x.brand))].sort((a,b)=>a.localeCompare(b)));
 // shown in this order
-export const FACETS={barrel:[brand(BARRELS),facet('w','Barrel weight',(x,s)=>s.w,v=>v+' g'),facet('fit','Points',x=>['fixed','unknown'].includes(x.fit)?x.fit:'screw',v=>({screw:'Screw-in',fixed:'Fixed',unknown:'Not confirmed'})[v],['screw','fixed','unknown']),{...facet('form','Shape',x=>x.form,cap,FORMS),row:true},
+export const FACETS={barrel:[brand(BARRELS),facet('w','Barrel weight',(x,s)=>s.w,v=>v+' g'),facet('fit','Points',x=>['fixed','unknown'].includes(x.fit)?x.fit:'screw',v=>({screw:'Screw-in',fixed:'Fixed',unknown:'Not confirmed'})[v],['screw','fixed',...(BARRELS.some(x=>x.fit==='unknown')?['unknown']:[])]),{...facet('form','Shape',x=>x.form,cap,FORMS),row:true},
  facet('grip','Grip',x=>x.grip||'',v=>GRIPNAME[v],[...GRIPS,'']),
  facet('len','Length',(x,s)=>bl(s.len),v=>['Short, under 46 mm','Medium, 46 to 51 mm','Long, over 51 mm'][v]),
  facet('dia','Thickness',(x,s)=>bd(s.dia),v=>['Thin, under 6.5 mm','Medium, 6.5 to 7.1 mm','Thick, over 7.1 mm'][v]),facet('who','Name',x=>x.player?1:0,v=>['No player\u2019s name','Player\u2019s name'][v],[0,1])],

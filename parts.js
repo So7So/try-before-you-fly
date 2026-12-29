@@ -3,35 +3,35 @@
 import{SHAPES}from'./flight.js';
 const B=(id,brand,name,form,fit,sizes,src,seen,formKnown=true)=>({id,brand,name,form,fit,formKnown,src,seen,sizes:sizes.map(([w,len,dia])=>({w,len,dia}))});
 const ALL=[
-B('foxfire','Winmau','Foxfire','straight','unknown',[[21,48.3,6.35],[23,50.8,6.35]],'https://winmau.com/1035-23-foxfire-23-gram','listing'),
-B('foxfiretorp','Winmau','Foxfire Torpedo','torpedo','unknown',[[22,38.2,7.5],[24,40.7,8],[26,43.3,8],[28,45.7,8]],'https://premierdarts.co.uk/products/winmau-foxfire-type-b-80-tungsten-steel-tip-darts','listing'),
+B('foxfire','Winmau','Foxfire','straight','unknown',[[21,48.3,6.35],[23,50.8,6.35]],'https://premierdarts.co.uk/products/winmau-foxfire-80-tungsten-alloy-darts','page'),
+B('foxfiretorp','Winmau','Foxfire Torpedo','torpedo','unknown',[[22,38.2,7.5],[24,40.7,8],[26,43.3,8],[28,45.7,8]],'https://premierdarts.co.uk/products/winmau-foxfire-type-b-80-tungsten-steel-tip-darts','page'),
 B('littler','Target','Luke Littler G1','straight','swiss',[[22,50,6.5],[23,52,6.5],[24,52,6.65]],'https://www.targetdarts.com/luke-littler-90-sp','page'),
 B('power','Target','Phil Taylor Power Series','straight','swiss',[[23,54,6.6],[24,54,6.7]],'https://www.targetdarts.com/us/the-power-series-silver-sp','page'),
-B('humphries','Red Dragon','Luke Humphries TX1','torpedo','unknown',[[22,43.2,7.05],[24,43.2,7.5]],'https://premierdarts.co.uk/products/red-dragon-luke-humphries-tx1-90-tungsten-steel-tip-darts','listing'),
-B('mvgexact','Winmau','Michael van Gerwen Exact','straight','unknown',[[23,53,6.25],[24,53,6.4],[25,53,6.6]],'https://winmau.com/products/winmau-mvg-exact-darts','listing',false),
-B('mvgauth','Winmau','Michael van Gerwen Authentic','straight','unknown',[[22,50.8,6.4],[26,50.8,6.8]],'https://www.dartshopper.com/michael-van-gerwen-authentic-85/','listing',false),
-B('mvgassault','Winmau','Michael van Gerwen Assault','straight','unknown',[[26,50.8,7.15]],'https://winmau.com/en-us/products/winmau-mvg-assault-darts_us','listing',false),
-B('phase3','Unicorn','Gary Anderson Phase 3','straight','unknown',[[21,52.32,6.1],[23,52.32,6.35],[25,52.32,6.63],[27,52.32,6.88]],'https://www.doubletopdartshop.com/products/gary-anderson-phase-3-world-champion-steel-tip-darts-by-unicorn','listing',false),
-B('phase6','Unicorn','Gary Anderson Phase 6','torpedo','unknown',[[23,50.7,7.2]],'https://arrowheadz.co.uk/products/unicorn-gary-anderson-world-champion-phase-6-90-tungsten-darts-23g','listing'),
-B('mamba','Red Dragon','Peter Wright Mamba','straight','unknown',[[22,54.6,6.2],[24,54.6,6.4]],'https://www.horizondarts.com/product/red-dragon-peter-wright-mamba-steel-tip-dart/','listing',false),
-B('venom','Red Dragon','Peter Wright Supa-Venom','straight','unknown',[[22,54.6,6.1]],'https://www.darts-shop.eu/p/7280/red-dragon-steeltip-darts-peter-wright-snakebite-supa-venom-22g','listing',false),
-B('gurney','Winmau','Daryl Gurney','straight','unknown',[[26,50.8,7.2]],'https://winmau.com/products/winmau-daryl-gurney-darts','listing',false),
-B('beaton','Winmau','Steve Beaton','torpedo','unknown',[[26,43.2,7.7]],'https://winmau.com/1407-26-steve-beaton-26-gram','listing',false),
+B('humphries','Red Dragon','Luke Humphries TX1','torpedo','unknown',[[22,43.2,7.05],[23,43.2,7.3],[24,43.2,7.5],[25,43.2,7.6]],'https://premierdarts.co.uk/products/red-dragon-luke-humphries-tx1-90-tungsten-steel-tip-darts','page'),
+B('mvgexact','Winmau','Michael van Gerwen Exact','straight','unknown',[[23,53,6.25],[24,53,6.4],[25,53,6.6]],'https://winmau.com/products/winmau-mvg-exact-darts','page'),
+B('mvgauth','Winmau','Michael van Gerwen Authentic','straight','unknown',[[22,50.8,6.4],[23,50.8,6.5],[24,50.8,6.6],[26,50.8,6.8]],'https://www.reddragondarts.com/products/winmau-mvg-authentic-darts','page'),
+B('mvgassault','Winmau','Michael van Gerwen Assault','straight','unknown',[[22,50.8,6.35],[23,50.8,6.6],[26,50.8,7.15]],'https://www.reddragondarts.com/products/winmau-mvg-assault-darts','page'),
+B('phase3','Unicorn','Gary Anderson Phase 3','straight','unknown',[[21,52.32,6.1],[23,52.32,6.35],[25,52.32,6.63],[27,52.32,6.88]],'https://premierdarts.co.uk/products/unicorn-gary-anderson-phase-3-90-tungsten-world-champion-steel-tip-darts','page'),
+B('phase6','Unicorn','Gary Anderson Phase 6','torpedo','unknown',[[21,46.3,7.2],[22,48.5,7.2],[23,50.7,7.2],[24,50.7,7.3],[25,50.7,7.5]],'https://www.dartscorner.co.uk/products/unicorn-gary-anderson-darts-steel-tip-world-champion-phase-6','page',false),
+B('mamba','Red Dragon','Peter Wright Mamba','straight','unknown',[[22,54.6,6.2],[24,54.6,6.4]],'https://horizondarts.com/products/red-dragon-peter-wright-mamba-steel-tip-dart','page'),
+B('venom','Red Dragon','Peter Wright Supa-Venom','straight','unknown',[[21,54.6,6],[22,54.6,6.1],[23,54.6,6.25],[24,54.6,6.35]],'https://www.reddragondarts.com/products/peter-wright-supa-venom-darts','page'),
+B('gurney','Winmau','Daryl Gurney SC 1.0','straight','unknown',[[23,54.6,6.35]],'https://winmau.com/products/daryl-gurney-sc-1-0-series-23g','page'),
+B('beaton','Winmau','Steve Beaton','torpedo','unknown',[[22,43.2,7],[24,43.2,7.3],[26,43.2,7.7]],'https://winmau.com/products/winmau-steve-beaton-darts-1','page',false),
 B('dedecker','Mission','Mike de Decker Black Gold','straight','unknown',[[22,58,5.9]],'https://www.dartscorner.co.uk/products/mission-mike-de-decker-darts-steel-tip-95-tungsten-black-gold-pvd','page'),
-B('astraeus','Red Dragon','Astraeus Q4X Torpedo','torpedo','unknown',[[21,40.6,7.9],[23,40.6,8.25]],'https://www.doubletopdartshop.com/products/astraeus-q4x-torpedo-90-tungsten-steel-tip-darts-by-red-dragon','listing'),
-B('recon','Red Dragon','Recon Torpedo','torpedo','unknown',[[23,45.72,7.65],[25,45.72,7.85]],'https://premierdarts.co.uk/products/red-dragon-recon-torpedo-sp-90-tungsten-steel-tip-darts','listing'),
-B('sable','Red Dragon','Sable Torpedo','torpedo','switch',[[23,50.8,7.17],[24,50.8,7.28],[25,50.8,7.37]],'https://www.doubletopdartshop.com/products/red-dragon-sable-ice-torpedo-switch-point-90-tungsten-steel-tip-darts','listing'),
-B('supergrip','Harrows','Supergrip Torpedo','torpedo','quick',[[22,50,7.1],[23,50,7.25],[24,50,7.4]],'https://premierdarts.co.uk/products/harrows-supergrip-qp-torpedo-90-tungsten-steel-tip-darts','listing'),
-B('wolfram','Harrows','Wolfram 97','tapered','fixed',[[21,50,6],[22,50,6.4],[23,50,6.4],[24,50,6.7],[25,50,6.8],[26,50,6.9]],'https://www.harrowsdarts.com/products/wolfram-97-21gr','listing'),
-B('kaleidos','Mission','Kaleidos 95','straight','unknown',[[21,50,6]],'https://www.dartscorner.co.uk/products/mission-kaleidos-darts-steel-tip-95-tungsten','listing'),
-B('kinsuji','Mission','Kinsuji 95','straight','unknown',[[22,55,6]],'https://www.dartscorner.co.uk/products/mission-kinsuji-darts-steel-tip-95-tungsten','listing'),
-B('feather','Loxley','Featherweight Black','straight','unknown',[[16,42.8,6.35],[18,42.8,6.35]],'https://loxleydarts.com/products/loxley-darts-featherweight-black-16g','page',false),
+B('astraeus','Red Dragon','Astraeus Q4X Torpedo','torpedo','unknown',[[21,40.6,7.9],[23,40.6,8.25]],'https://premierdarts.co.uk/products/red-dragon-astraeus-q4x-torpedo-90-tungsten-steel-tip-darts','page'),
+B('recon','Red Dragon','Recon Torpedo','torpedo','unknown',[[23,45.72,7.65],[25,45.72,7.85]],'https://premierdarts.co.uk/products/red-dragon-recon-torpedo-sp-90-tungsten-steel-tip-darts','page'),
+B('sable','Red Dragon','Sable Torpedo','torpedo','switch',[[23,50.8,7.17],[24,50.8,7.28],[25,50.8,7.37]],'https://premierdarts.co.uk/products/red-dragon-sable-ice-torpedo-sp-90-tungsten-steel-tip-darts','page'),
+B('supergrip','Harrows','Supergrip Torpedo','torpedo','quick',[[22,50,7.1],[23,50,7.25],[24,50,7.4]],'https://premierdarts.co.uk/products/harrows-supergrip-qp-torpedo-90-tungsten-steel-tip-darts','page'),
+B('wolfram','Harrows','Wolfram 97','tapered','fixed',[[21,50,6],[22,50,6.4],[23,50,6.4],[24,50,6.7],[25,50,6.8],[26,50,6.9]],'https://www.harrowsdarts.com/products/wolfram-97-21gr','page'),
+B('kaleidos','Mission','Kaleidos 95','straight','unknown',[[21,50,6],[23,50,6.2],[25,50,6.5]],'https://www.dartscorner.co.uk/products/mission-kaleidos-darts-steel-tip-95-tungsten','page'),
+B('kinsuji','Mission','Kinsuji 95','straight','unknown',[[22,55,6],[24,55,6.2],[26,55,6.45]],'https://www.dartscorner.co.uk/products/mission-kinsuji-darts-steel-tip-95-tungsten','page'),
+B('feather','Loxley','Featherweight Black','straight','unknown',[[16,42.8,6.35],[18,42.8,6.35]],'https://loxleydarts.com/products/loxley-darts-featherweight-black-16g','page'),
 B('prodigy','Unicorn','Prodigy S1','straight','unknown',[[22,43.1,6.4]],'https://mydartfinder.com/articles/beginners/best-darts-for-small-hands','page'),
-B('jocky','Datadart','Jocky Wilson 95','straight','unknown',[[20,48.6,5.9]],'https://www.dartscorner.co.uk/products/datadart-jocky-wilson-darts-steel-tip-legend-95','listing'),
-B('bellmont',"Bull's",'Stefan Bellmont','straight','unknown',[[19,47,6.2],[21,47,6.25],[23,47,6.5]],'https://premierdarts.co.uk/products/bulls-nl-stefan-bellmont-90-tungsten-steel-tip-darts','listing'),
+B('jocky','Datadart','Jocky Wilson 95','straight','unknown',[[20,48.6,5.9],[22,48.6,6.2],[24,48.6,6.5],[26,48.6,6.7],[28,48.6,6.9]],'https://www.dartscorner.co.uk/products/datadart-jocky-wilson-darts-steel-tip-legend-95','page'),
+B('bellmont',"Bull's",'Stefan Bellmont','straight','unknown',[[19,47,6.2],[21,47,6.25],[23,47,6.5]],'https://premierdarts.co.uk/products/bulls-nl-stefan-bellmont-90-tungsten-steel-tip-darts','page'),
 B('rosssmith','Unicorn','Ross Smith Two Tone','straight','unknown',[[22,48.3,6.4]],'https://www.darts-shop.eu/p/9865/unicorn-steeltip-darts-ross-smith-two-tone-22g','page'),
 B('wade','Unicorn','James Wade Maestro Premier','straight','unknown',[[20,52.8,6.4]],'https://www.darts-shop.eu/p/9824/unicorn-steeltip-darts-premier-james-wade-2022-20g','page'),
-B('aspinall','Target','Nathan Aspinall G1','straight','swiss',[[22,50,7.15],[24,51,7.35],[26,52,7.55]],'https://www.targetdarts.com/nathan-aspinall-g1-sp','page',false),
+B('aspinall','Target','Nathan Aspinall G1','torpedo','swiss',[[22,50,7.15],[24,51,7.35],[26,52,7.55]],'https://www.targetdarts.com/nathan-aspinall-g1-sp','page'),
 B('nijman','Mission','Wessel Nijman Natural','straight','unknown',[[23,50.9,6.3]],'https://www.darts-shop.eu/p/7971/mission-steeltip-darts-wessel-nijman-natural-23g','page'),
 B('rock','Target','Josh Rock G1','straight','swiss',[[22,52.8,6.4],[23,52.8,6.5],[24,52.8,6.6],[25,52.8,6.7]],'https://www.targetdarts.com/josh-rock-g1-sp','page'),
 B('searle','Harrows','Ryan Searle Series 3','torpedo','quick',[[32,51,8.1]],'https://www.darts-shop.eu/p/9494/harrows-steeltip-darts-ryan-searle-s3-quick-point-32g','page'),
@@ -42,25 +42,23 @@ B('amptorp','Red Dragon','AMP Torpedo','torpedo','fixed',[[24,45.72,7.5]],'https
 B('amptaper','Red Dragon','AMP Tapered','tapered','fixed',[[23,50.8,6.6]],'https://www.darts-shop.eu/p/10124/red-dragon-steeltip-darts-amp-tapered-23g','page'),
 B('lunaris','Winmau','Lunaris Tapered','tapered','switch',[[24,50.8,6.85]],'https://www.darts-shop.eu/p/10075/winmau-steeltip-darts-lunaris-tapered-sp-24g','page'),
 B('kickoff','Goat','Kick Off','straight','fixed',[[21,50.8,6.4]],'https://www.darts-shop.eu/p/10022/goat-steeltip-darts-kick-off-21g','page'),
-B('hydro','Target','Hydro 01','straight','swiss',[[22,50,6.45],[23,50,6.55],[24,50,6.65]],'https://arrowheadz.co.uk/products/target-hydro-01-90-tungsten-darts-sp','listing'),
+B('hydro','Target','Hydro 01','straight','swiss',[[22,50,6.45],[23,50,6.55],[24,50,6.65]],'https://arrowheadz.co.uk/products/target-hydro-01-90-tungsten-darts-sp','page'),
 B('sync','Target','Sync 01','straight','fixed',[[23,50,6.8]],'https://www.darts-shop.eu/p/7355/target-steeltip-darts-sync-01-steel-23g','page',false),
 B('vintago',"Bull's",'Vintago Bomb','bomb','cp',[[22,44.5,7.45]],'https://www.darts-shop.eu/p/10406/bulls-nl-steeltip-darts-vintago-bomb-cp-22g','page'),
 B('quarter','Goat','Quarterback V2','bomb','fixed',[[26,45,7.65]],'https://www.darts-shop.eu/p/10009/goat-steeltip-darts-quarterback-v2-26g','page'),
-B('bomber','Harrows','Bomber','bomb','unknown',[[21,36,8.5],[23,36,8.5],[25,41,8.5],[27,41,8.5]],'https://www.harrowsdarts.com/products/bomber-85-21gr','listing'),
+B('bomber','Harrows','Bomber','bomb','unknown',[[21,36,8.5],[23,36,8.5],[25,41,8.5],[27,41,8.5]],'https://www.harrowsdarts.com/products/bomber-85-21gr','page'),
 B('poison','Bullet','Poison','scalloped','fixed',[[26,50.8,7.9]],'https://www.darts-shop.eu/p/10013/bullet-steeltip-darts-poison-26g','page'),
-B('scorpula','Shot','AI Scorpula','scalloped','unknown',[[23,48,7.1]],'https://www.dartscorner.co.uk/products/shot-ai-darts-steel-tip-90-tungsten-scorpula','listing')];
+B('scorpula','Shot','AI Scorpula','scalloped','unknown',[[23,48,7.1],[24,49,7.1],[25,50,7.2],[27,51,7.4]],'https://www.dartscorner.co.uk/products/shot-ai-darts-steel-tip-90-tungsten-scorpula','page')];
 // Sizes no trusted source has confirmed yet. Old links still open them, but they aren't offered. The trusted list is in RESEARCH.md.
-const HOLD=['mvgauth','prodigy'];
+const HOLD=['prodigy'];
 const PLAYER=['littler','power','humphries','mvgexact','mvgauth','mvgassault','phase3','phase6','mamba','venom','gurney','beaton','dedecker','jocky','bellmont','rosssmith','wade','aspinall','nijman','rock','searle','dobey','dedeckertwo','woodhouse'];
 // How each barrel takes its point. POINTS.md has the evidence.
 // swiss, switch, quick, rapid = that screw-in system. fixed = a source says so. unknown = no source mentions a screw-in system, so we treat it as fixed.
-const FIT={fixed:['nijman','venom','wade','rosssmith','mvgassault'],switch:['recon','humphries'],rapid:['dedeckertwo']};
+const FIT={fixed:['nijman','venom','wade','rosssmith','mvgassault','foxfire','foxfiretorp','mvgexact','mvgauth','gurney','beaton','phase3','phase6','mamba','astraeus','dedecker','kaleidos','kinsuji','feather','jocky','bellmont','bomber','scorpula'],switch:['recon','humphries'],rapid:['dedeckertwo']};
 for(const[k,l]of Object.entries(FIT))for(const x of ALL)if(l.includes(x.id))x.fit=k;
 for(const x of ALL)x.player=PLAYER.includes(x.id);
-// Shapes confirmed later by the maker or a trusted shop. GRIP.md has the evidence.
-for(const x of ALL)if(['mvgassault','phase3','mamba'].includes(x.id))x.formKnown=true;
 // How each barrel is cut, and the 1 to 5 grip level where one is stated. No entry = we found nothing, and the app says so.
-const GRIP={rings:{woodhouse:3,foxfire:3,foxfiretorp:3,power:0,aspinall:0,dobey:0,nijman:0,rosssmith:0,wade:0,searle:0,dedeckertwo:0,mvgexact:0,mvgassault:0,phase3:0,phase6:0,supergrip:5,hydro:3,sync:0,vintago:3.5,scorpula:0},milled:{amptorp:5,amptaper:5,lunaris:4,mamba:4,venom:0,rock:0,kickoff:0,poison:0},micro:{quarter:0},pixel:{littler:0}};
+const GRIP={rings:{woodhouse:3,foxfire:3,foxfiretorp:3,power:0,aspinall:0,dobey:0,nijman:0,rosssmith:0,wade:0,searle:0,dedeckertwo:0,mvgexact:0,mvgauth:0,mvgassault:0,phase3:0,phase6:0,supergrip:5,hydro:3,sync:0,vintago:3.5,scorpula:0},milled:{amptorp:5,amptaper:5,lunaris:4,mamba:4,venom:0,rock:0,kickoff:0,poison:0},micro:{quarter:0},pixel:{littler:0}};
 for(const[g,l]of Object.entries(GRIP))for(const x of ALL)if(x.id in l){x.grip=g;if(l[x.id])x.level=l[x.id]}
 export const GRIPS=['rings','milled','micro','pixel'];
 export const BARRELS=ALL.filter(x=>!HOLD.includes(x.id));
@@ -69,17 +67,17 @@ const S=(id,brand,name,sizes,src=ARROW)=>({id,brand,name,sizes,src});
 export const STEMS=[S('prism','Winmau','Prism Force',{Short:35,Intermediate:41,Medium:46}),S('progrip','Target','Pro Grip',{Short:34,Intermediate:41,Medium:48}),
 S('evo','Target','Pro Grip Evo',{Short:37.7,Intermediate:42.7,Medium:47.7},'https://www.doubletopdartshop.com/products/target-pro-grip-evo-dart-stems-shafts'),
 S('nitro','Red Dragon','Nitrotech',{Short:36,Intermediate:39,Medium:42}),{...S('trx','Red Dragon','TRX',{'Extra short':27,Short:35,Intermediate:41,Medium:48},'https://www.amazon.co.uk/RED-DRAGON-TRX-Medium-Stems/dp/B09NQF3RGW'),seen:'listing'},S('sgrip','Harrows','Supergrip',{Short:33,Intermediate:40,Medium:47}),
-S('sabre','Mission','Sabre',{Small:36,Tweenie:40,'Tweenie Plus':44.5,Medium:49},'https://missiondarts.com/products/mission-sabre-shafts-polycarbonate-dart-stems-black-black-top'),S('eagle','Shot','Eagle Claw',{Short:35,Intermediate:41,Medium:45})];
+S('sabre','Mission','Sabre',{Small:36,Tweenie:40,'Tweenie Plus':44.5,Medium:49},'https://premierdarts.co.uk/products/mission-sabre-shafts-black-top'),S('eagle','Shot','Eagle Claw',{Short:35,Intermediate:41,Medium:45})];
 // One-piece stems and flights. Sizes are stored like the others, with SLOT added to the part you can see. one = the flights it comes with.
-const ONE=(id,brand,name,seen,one,src)=>({id,brand,name,one,src,seen:'listing',sizes:Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,v+13]))});
-STEMS.push(ONE('kflex','Target','K-Flex',{Short:19,Intermediate:26,Medium:33},[0,1],'https://www.target-darts.co.uk/target-printed-k-flex-red-no-6'),
+const ONE=(id,brand,name,seen,one,src)=>({id,brand,name,one,src,sizes:Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,v+13]))});
+STEMS.push(ONE('kflex','Target','K-Flex',{Short:19,Intermediate:26,Medium:33},[0,1],'https://arrowheadz.co.uk/products/target-k-flex-black-no-6-2026'),
 ONE('fusion','Winmau','Fusion',{Short:22,Intermediate:28,Medium:34},[0,1],'https://winmau.com/products/fusion-integrated-flight-shaft-black'),
 ONE('solo','Harrows','Solo',{Short:19,Midi:26,Medium:33},[0,1],'https://arrowheadz.co.uk/products/harrows-solo-no6'));
 const PTS='https://arrowheadz.co.uk/blogs/news/dart-points-explained';
-export const POINTS=[{id:'swiss',brand:'Target',name:'Swiss Point',sizes:[26,30,35,40],src:PTS},{id:'switch',brand:'Winmau',name:'Switch Point',sizes:[26,30,40],src:PTS},
-{id:'quick',brand:'Harrows',name:'Quick Point',sizes:[26,40],src:PTS},{id:'cp',brand:"Bull's",name:'CP Point',sizes:[32,36,44],src:PTS},
+export const POINTS=[{id:'swiss',brand:'Target',name:'Swiss Point',sizes:[26,30,35,40],src:PTS},{id:'switch',brand:'Winmau',name:'Switch Point',sizes:[26,30,35,40,45],src:'https://winmau.com/products/switch-points-smooth-gold'},
+{id:'quick',brand:'Harrows',name:'Quick Point',sizes:[26,30,35,40],src:PTS},{id:'cp',brand:"Bull's",name:'CP Point',sizes:[32,36,44],src:PTS},
 {id:'rapid',brand:'Mission',name:'Rapid Point',sizes:[30,35],src:'https://www.darts-shop.eu/p/10360/mission-steeltip-darts-mike-de-decker-v2-r25-22g'},
-{id:'std',brand:'Harrows',name:'Fixed point',sizes:[32,35,38,41,44],src:'https://www.harrowsdarts.com/collections/steeltip-points',seen:'listing'}];
+{id:'std',brand:'Harrows',name:'Fixed point',sizes:[32,35,38,41,44],src:'https://www.harrowsdarts.com/collections/steeltip-points'}];
 // Only Standard is measured (James & Potts 2018). The others are our estimates: makers rarely publish flight sizes.
 export const FLIGHTS=['Standard','No. 6','Kite','Pear','Slim'].map((name,i)=>({id:'f'+i,name,known:i===0}));
 export const COLOURS=['#ffbe78','#f4f1ea','#1d1526','#2f7de1','#12925f'];
@@ -139,11 +137,11 @@ export function decode(code){try{const p=code.split('-');if(p[0]!=='v1'||p.lengt
 // Players' whole setups. Two trusted sources for the barrel and at least one other part; the newest wins a conflict. seen = newest source, internal only.
 // gap = what no trusted source gives. Those parts are typical ones, and the app says so.
 const DC=['Darts Corner','https://www.dartscorner.co.uk/blogs/darts-fun/what-darts-do-the-pros-use'],DT=k=>['Double Top',`https://www.doubletopdartshop.com/blogs/news/what-darts-does-${k}-use-full-setup-explained`];
-const plain={...TYPICAL,stemId:'own'},SP=(id,player,seen,barrel,i,more,parts,gap,note,src)=>{const dart={...useBarrel(plain,barrel,i),...more},x=ALL.find(q=>q.id===barrel);return{id,player,seen,dart,parts:`${x.brand}, ${dart.w} g. ${parts}`,gap,note,src:[...src,[/target/.test(x.src)?'Target':/arrowheadz/.test(x.src)?'ArrowHeadz':'Darts-Shop.eu',x.src]]}};
+const plain={...TYPICAL,stemId:'own'},SP=(id,player,seen,barrel,i,more,parts,gap,note,src)=>{const dart={...useBarrel(plain,barrel,i),...more},x=ALL.find(q=>q.id===barrel);return{id,player,seen,dart,parts:`${x.brand}, ${dart.w} g. ${parts}`,gap,note,src:[...src,[/target/.test(x.src)?'Target':/arrowheadz/.test(x.src)?'ArrowHeadz':/dartscorner/.test(x.src)?'Darts Corner':'Darts-Shop.eu',x.src]]}};
 const KF={stemId:'kflex',stem:39};
 export const SETUPS=[
 SP('littler','Luke Littler','2026-11-20','littler',1,{...KF,flight:1,point:45,col:2},'K-Flex No. 6, 45 mm points','','The 45 mm points are reported to be made for Littler and not sold. The longest Swiss Point in our list is 40 mm.',[['Sky Sports','https://www.skysports.com/darts/news/12288/13567352/luke-littler-target-darts-explain-the-science-behind-world-no-1s-phenomenal-success'],DT('luke-littler')]),
-SP('anderson','Gary Anderson','2026-07-24','phase6',0,{},'Unicorn Forge flights','point, stem and flight sizes','Anderson uses one-piece Unicorn Forge flights, which we don\u2019t have yet.',[DC]),
+SP('anderson','Gary Anderson','2026-07-24','phase6',2,{},'Unicorn Forge flights','point, stem and flight sizes','Anderson uses one-piece Unicorn Forge flights, which we don\u2019t have yet.',[DC]),
 SP('aspinall','Nathan Aspinall','2026-07-24','aspinall',2,{...KF,flight:1},'K-Flex','point, stem length and flight shape','',[DC]),
 SP('dedecker','Mike de Decker','2026-07-24','dedeckertwo',0,{},'L-Style L1 flights','point, stem and flight sizes','',[DC]),
 SP('dobey','Chris Dobey','2026-10-06','dobey',1,{pointId:'swiss',point:35,stemId:'progrip',stem:48},'Pro Grip medium stem, No. 2 flights, 35 mm points','','',[DT('chris-dobey'),DC]),
