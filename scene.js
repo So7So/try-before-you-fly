@@ -17,7 +17,7 @@ export function scene(canvas){
  const pm=new T.PMREMGenerator(gl);s.environment=pm.fromScene(room,.03).texture;pm.dispose();
  s.add(new T.HemisphereLight('#ffe9dc','#5a0a22',.7));
  const spot=new T.SpotLight('#fff1e0',900,0,.32,.5,2);spot.position.set(8,15,13);spot.target.position.set(BX,BY,0);spot.castShadow=true;spot.shadow.mapSize.set(2048,2048);spot.shadow.camera.near=8;spot.shadow.camera.far=32;spot.shadow.bias=-.0004;spot.shadow.radius=4;s.add(spot,spot.target);
- const face20=new T.DirectionalLight('#fff1e0',2.6);face20.position.set(BX-10,BY+7,LANE/2+3);face20.target=spot.target;face20.visible=false;s.add(face20);const rear=new T.HemisphereLight('#fff6ea','#ffe2cc',2.4);rear.visible=false;s.add(rear); // softens the replay from behind the dart, where the flights are nearly edge on
+ const face20=new T.DirectionalLight('#fff1e0',2.1);face20.position.set(BX-6,BY+9,LANE/2+7);face20.castShadow=true;face20.shadow.mapSize.set(2048,2048);Object.assign(face20.shadow.camera,{left:-3,right:3,top:3,bottom:-3,near:4,far:20});face20.shadow.bias=-.0006;face20.shadow.radius=3;face20.target=spot.target;face20.visible=false;s.add(face20);const rear=new T.HemisphereLight('#fff6ea','#ffe2cc',2.4);rear.visible=false;s.add(rear); // softens the replay from behind the dart, where the flights are nearly edge on
  // only for the treble 20, where the flights face away from the spotlight
  // board
  const board=new T.Group();{const Q=2048,k=Q/2/2.255,mid=Q/2,R=v=>v*k,sheet=()=>{const c=document.createElement('canvas');c.width=c.height=Q;return c},c=sheet(),g=c.getContext('2d'),dice=(i,n)=>{const v=Math.sin(i*n)*43758.5453;return v-Math.floor(v)};
@@ -66,13 +66,14 @@ void RE_Direct_Film(const in IncidentLight l,const in vec3 pos,const in vec3 n,c
   const kind=grip(b)?.grip||'rings',from=kind==='rings'?.14:kind==='pixel'?.52:1;const pts=[[b.point,0]];for(let i=0;i<=260;i++){const t=i/260,x=b.point+t*b.len,groove=t>from&&t<.9&&((t*b.len)%2)<.7?.22:0;pts.push([x,radius(b.form,b.dia,t)-groove])}pts.push([b.point+b.len,0]);
   lathe(pts,m({color:'#d6d7da',metalness:1,roughness:.24,...(kind==='rings'?{}:{map:cut(kind),bumpMap:cut(kind),bumpScale:1.5})}),'barrel');
   const S0=b.point+b.len,S1=S0+b.stem-SLOT,one=onePiece(b),plastic=()=>m({color:COLOURS[b.col],roughness:.5,metalness:0});
-  if(!one)lathe([[S0,2.7],[S0+2,2.7],[S0+3,2.1],[S1-6,1.9],[S1,2.3],[S1+SLOT-1,1.5],[S1+SLOT,.1]],m({color:'#141015',roughness:.35,metalness:.1}),'stem');
+  if(!one)lathe([[S0,2.7],[S0+2,2.7],[S0+3,2.1],[S1-6,1.9],[S1,2.3],[S1+SLOT-2,1.75],[S1+SLOT-.5,1.35],[S1+SLOT,.7],[S1+SLOT+.1,0]],m({color:'#141015',roughness:.35,metalness:.1}),'stem');
   else{ // moulded in one: a collar, then a stem with four ridges that run into the wings, all one colour
    const L=SHAPES[shape(b)].at(-1)[0],p=[[S0,0],[S0,3],[S0+2.2,3],[S0+2.8,2.9]];for(let i=0;i<=16;i++)p.push([S0+3+(S1-S0-3)*i/16,2.9-.35*i/16]);p.push([S1,0]);lathe(p,plastic(),'stem');
    const body=g.children.at(-2).geometry,v=body.attributes.position;for(let i=0;i<v.count;i++){const x=v.getX(i),y=v.getY(i)/M,z=v.getZ(i),d=Math.min(1,Math.max(0,(y-S0-2.6)/2)),q=1-.42*d*Math.abs(Math.sin(2*(Math.atan2(z,x)-Math.PI/4)));v.setX(i,x*q);v.setZ(i,z*q)}body.computeVertexNormals();
    const spine=new T.Mesh(geo0([[S1-.5,1.6],[S1+4,1.3],[S1+L*.6,.8],[S1+L-.6,.45],[S1+L,0]]),plastic());spine.rotation.z=Math.PI/2;spine.castShadow=true;spine.userData.part='flight';g.add(spine)}
   const o=SHAPES[shape(b)],sh=new T.Shape();o.forEach((v,i)=>i?sh.lineTo(-(S1+v[0])*M,v[1]*M):sh.moveTo(-(S1+v[0])*M,v[1]*M));
   const geo=new T.ShapeGeometry(sh),mat=film({color:COLOURS[b.col],roughness:one?.55:.66}),edge=new T.LineBasicMaterial({color:b.col===2?'#f4e3cf':'#7a4a1c'}),line=new T.BufferGeometry().setFromPoints(o.map(v=>new T.Vector3(-(S1+v[0])*M,v[1]*M,0)));
+  if(!one){const L=o.at(-1)[0],fold=new T.Mesh(geo0([[S1+SLOT-1,.45],[S1+L-.4,.4],[S1+L,0]]),m({color:COLOURS[b.col],roughness:.6,metalness:0}));fold.rotation.z=Math.PI/2;fold.userData.part='flight';g.add(fold)}
   for(let i=0;i<4;i++){const f=new T.Mesh(geo,mat);f.castShadow=f.receiveShadow=true;f.rotation.x=Math.PI/4+i*Math.PI/2;const l=new T.Line(line,edge);l.rotation.x=f.rotation.x;f.userData.part=l.userData.part='flight';g.add(f,l)}g.traverse(q=>{if(q.material?.userData.env)q.material.envMapIntensity=q.material.userData.env});return g}
  const fade=(g,a)=>g.traverse(o=>{if(o.material){const was=o.material;o.material=was.clone();o.material.onBeforeCompile=was.onBeforeCompile;o.material.customProgramCacheKey=was.customProgramCacheKey;o.material.transparent=true;o.material.opacity=a;o.castShadow=false}});
  const kill=g=>{s.remove(g);g.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})};
@@ -122,7 +123,8 @@ void RE_Direct_Film(const in IncidentLight l,const in vec3 pos,const in vec3 n,c
    const X=q[0]*10,Y=q[1]*10,S=base=>{const v=spin(base,left?-yaw:yaw,35*(1-u));if(left)turned.yaw=-turned.yaw;return v},P=tip(side?3:12,pitch);
    if(strobe){const e=u*u*(3-2*u),mix=(a,b)=>a+(b-a)*e;see(mix(X+.4,side?9.8:6.9),mix(Y,.2),-.5,mix(8,side?26:19),S(side?0:-36),P,mix(wide(7,8),side?wide(26,26):wide(23.5,19)))}
    // a TV replay: the camera flies along behind the dart, facing the board. It rises less than half as much as the dart does, so you see the dart climb and then drop in.
-   else if(chase){const e=u*u*(3-2*u),mix=(a,b)=>a+(b-a)*e,mid=BY+(Y-BY)*.4;see(X-.4,mid+mix(.3,0),-.5,mix(3.3,4.2),S(-90),tip(mix(8,14),pitch),mix(37,47))}
+   else if(chase){const e=u*u*(3-2*u),mix=(a,b)=>a+(b-a)*e,mid=BY+(Y-BY)*.4,end=Math.max(14,Math.min(40,16-r.b.path.at(-1)[2]*180/Math.PI)); // finish above the angle the dart lands at, or its thin wings vanish edge on
+    see(X-.4,mid+mix(.3,0),-.5,mix(3.3,4.2),S(-90),tip(mix(8,end),pitch),mix(37,47))}
    else if(still){ // the camera stands behind the thrower, then moves up to the board once the darts are in
     const k=1-(1-after)**3,mix=(a,b)=>a+(b-a)*k;see(mix(side?10.3:10,X+.2),mix(side?.2:-.35,Y),mix(-.5,-.35),mix(side?26:19,5.6),S(side?0:mix(-90,-26)),tip(side?3:mix(3,12),pitch),mix(side?wide(24,26):wide(9,30),wide(side?3.1:3.3,4.6)))}
    else{const e=u*u*u;see(X-.15+e*.35,Y,-.35,mix2(4.6,5.6,e),S(side?0:-46+20*u),P,wide(side?3.1:3.3,4.6))}

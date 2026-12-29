@@ -113,3 +113,4 @@ header b{white-space:nowrap}@media(max-width:360px){header{padding:0 12px}header
 .throwing canvas{touch-action:none} /* drag any way to look round; scroll from below the picture */
 /* behind the dart: nothing over the middle of the picture */
 .chase h1,.chase #sub{display:none}#stage.chase #tag{top:12px;bottom:auto;left:12px;right:auto;width:22vw;max-width:150px;font-size:12px;line-height:1.3}#stage.chase:not(.two) #snd{top:8px}
+#qlist.makes{grid-template-columns:1fr 1fr}#qback{margin:0 0 4px;padding:0}#qback::before{content:"\2039";margin-right:6px}#qback[hidden],#qno[hidden],#qtype[hidden],#qopen[hidden]{display:none}#qopen{padding:0;margin:0 0 8px}

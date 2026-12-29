@@ -1,5 +1,5 @@
 import{SHAPES,DIST}from'./flight.js';import*as P from'./parts.js';import*as C from'./compare.js';import*as F from'./filter.js';
-import{choices,byLength,heading,soldAs,label,size,differs,isSame,partOf,seenLen,barrelName,fmt}from'./choices.js';import{meters,tips}from'./meters.js';import{picture as throwPic,pointUp,holding}from'./throwpics.js';import{QUESTIONS,suggest,suits}from'./suggest.js';import*as S from'./saved.js';import*as R from'./treble.js';import*as K from'./clash.js';import*as Z from'./sound.js';
+import{makes,choices,byLength,heading,soldAs,label,size,differs,isSame,partOf,seenLen,barrelName,fmt}from'./choices.js';import{meters,tips}from'./meters.js';import{picture as throwPic,pointUp,holding}from'./throwpics.js';import{QUESTIONS,suggest,suits}from'./suggest.js';import*as S from'./saved.js';import*as R from'./treble.js';import*as K from'./clash.js';import*as Z from'./sound.js';
 const $=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion: reduce)').matches,el=(s)=>{const t=document.createElement('template');t.innerHTML=s;return t.content.firstElementChild};
 const DEMO={...P.useBarrel(P.TYPICAL,'humphries'),flight:0,pointId:'own',point:P.TYPICAL.point};
 let yours=P.TYPICAL,next=DEMO,hand=[1,1,1],who='next',part='barrel',zoomed=false,picking=false,view='build',speed='real',pace='slow',ready=0,after=1,follow=false,side=false,ex=false,cmp=false,landed=false,u=0,yaw=0,pitch=0,playing=false,last=0,turn={roll:0,yaw:0},r,art=null,TRAIL=7; // seconds the strobe takes to draw
@@ -107,14 +107,22 @@ function compare(){for(const i of['rows','hold','bar','like'])$(i).classList.tog
  $('alike').textContent=!out.length?'These two darts are the same size and weight. Pick New dart and change a part.':same.length?'The same on both: '+same.join(', ').toLowerCase()+'.':''}
 // ---- what do you throw now? ----
 let pickd=null;
-function ask(){pickd=null;const list=()=>{const t=$('q').value.trim().toLowerCase().split(/\s+/),h=$('qlist'),l=P.BARRELS.filter(x=>t.every(w=>(x.brand+' '+x.name).toLowerCase().includes(w))).sort((a,b)=>a.brand.localeCompare(b.brand)||a.name.localeCompare(b.name));h.innerHTML='';
-  for(const x of l){const b=el('<button><b></b><span></span></button>');b.firstElementChild.textContent=x.name;b.lastElementChild.textContent=x.brand;b.onclick=()=>{pickd=x;x.sizes.length===1?answer(P.useBarrel(P.TYPICAL,x.id),'own'):weigh()};h.append(b)}
+const step=(h,p,back,no)=>{$('qh').textContent=h;$('qp').textContent=p;$('qback').hidden=!back;if(back){$('qback').textContent=back[0];$('qback').onclick=back[1]}$('qno').hidden=!no;if(no){$('qno').textContent=no[0];$('qno').onclick=no[1]}
+ if(!$('qsheet').open)$('qsheet').showModal();$('qsheet').scrollTop=0;$('qh').focus({preventScroll:true})};
+const row=(big,small,go)=>{const b=el('<button><b></b><span></span></button>');b.firstElementChild.textContent=big;b.lastElementChild.textContent=small;b.onclick=go;return b},grams=x=>x.sizes.map(s=>s.w).join(', ')+' g';
+// make first, then model, then weight. Typing a name skips straight to the models.
+function ask(){pickd=null;const h=$('qlist'),choose=x=>{pickd=x;x.sizes.length===1?answer(P.useBarrel(P.TYPICAL,x.id),'own'):weigh(ask)};
+ const list=()=>{const t=$('q').value.trim().toLowerCase();h.innerHTML='';h.classList.toggle('makes',!t);
+  if(!t){for(const[m,l]of makes(P.BARRELS))h.append(row(m,String(l.length),()=>models(m)));for(const b of h.children)b.setAttribute('aria-label',`${b.firstElementChild.textContent}, ${b.lastElementChild.textContent} ${b.lastElementChild.textContent==='1'?'dart':'darts'}`);return}
+  const l=makes(P.BARRELS).flatMap(([,l])=>l).filter(x=>t.split(/\s+/).every(w=>(x.brand+' '+x.name).toLowerCase().includes(w)));for(const x of l)h.append(row(x.name,x.brand,()=>choose(x)));
   if(!l.length)h.append(el('<p class="small">We don\u2019t have that one yet. Tap the button below and we\u2019ll use a typical dart of the same weight.</p>'))};
- $('qh').textContent='What do you throw now?';$('qp').textContent='We\u2019ll show every change next to it.';$('qfind').hidden=false;$('qsize').innerHTML='';$('q').value='';$('q').oninput=list;list();$('qno').textContent='Not listed, or not sure';$('qno').onclick=()=>{pickd=null;weigh()};
- if(!$('qsheet').open)$('qsheet').showModal();$('qsheet').scrollTop=0;$('qh').focus({preventScroll:true})}
-function weigh(){$('qfind').hidden=true;$('qh').textContent=pickd?'Which weight?':'Do you know the weight?';$('qp').textContent=pickd?pickd.brand+' '+pickd.name:'It\u2019s often printed on the box. We\u2019ll use a typical dart of that weight, and you can set the exact size later.';const h=$('qsize');h.innerHTML='';
+ $('qfind').hidden=false;$('qtype').hidden=true;$('qopen').hidden=false;$('qopen').onclick=()=>{$('qopen').hidden=true;$('qtype').hidden=false;$('q').focus()};$('qsize').innerHTML='';$('q').value='';$('q').oninput=list;list();step('What do you throw now?','Pick the make, then the model.',null,['Not listed, or not sure',()=>weigh(ask)])}
+function models(m){pickd=null;const h=$('qlist'),here=()=>models(m);$('qfind').hidden=false;$('qtype').hidden=$('qopen').hidden=true;$('qsize').innerHTML='';h.innerHTML='';h.classList.remove('makes');
+ for(const x of makes(P.BARRELS).find(([k])=>k===m)[1])h.append(row(x.name,grams(x),()=>{pickd=x;x.sizes.length===1?answer(P.useBarrel(P.TYPICAL,x.id),'own'):weigh(here)}));
+ step(m,'Which model?',['All makes',ask],['Mine isn\u2019t here',()=>weigh(here)])}
+function weigh(back){$('qfind').hidden=true;const h=$('qsize');h.innerHTML='';
  for(const[i,w]of(pickd?pickd.sizes.map(s=>s.w):Array.from({length:13},(_,i)=>18+i)).entries()){const b=document.createElement('button');b.textContent=w+' g';b.onclick=()=>pickd?answer(P.useBarrel(P.TYPICAL,pickd.id,i),'own'):answer(P.typical(w),'typical');h.append(b)}
- $('qno').textContent=pickd?'Back':'I don\u2019t know';$('qno').onclick=()=>pickd?ask():answer(P.typical(),'typical');$('qsheet').scrollTop=0;$('qh').focus({preventScroll:true})}
+ step(pickd?'Which weight?':'Do you know the weight?',pickd?pickd.brand+' '+pickd.name:'It\u2019s often printed on the box. We\u2019ll use a typical dart of that weight, and you can set the exact size later.',['Back',back],pickd?null:['I don\u2019t know',()=>answer(P.typical(),'typical')])}
 function answer(b,k){const first=asking;asking=false;yours=b;kind=k;keep();if(first)next={...b};who=first?'next':'yours';part='barrel';zoomed=cmp=false;key='';$('qsheet').close();refresh();
  say(first?`Your new dart starts the same as ${k==='own'?'yours':'the typical one'}. Change a part to see the difference.`:`Now comparing with ${k==='own'?`your ${barrelName(b)}, ${fmt(b.w)} g`:'a typical dart'}.`)}
 $('set').onclick=()=>{if(who==='next')return players();if(kind!=='link')return ask();kind='own';keep();refresh();say('Saved as the dart you throw.')};
@@ -190,7 +198,7 @@ function throwThree(){if(view!=='treble')return;Z.wake();const seed=Math.floor(M
  thrown3={a:K.three(mine,rel),b:K.three(K.ready(next,hand,held),rel),pace:pc,lag,t0:performance.now(),done:false,ev:[]};
  for(const[l,d0,pan]of solo?[[thrown3.b,0,0]]:[[thrown3.a,0,-.45],[thrown3.b,lag,.45]])l.forEach((q,k)=>{const t=d0+k*gap;const smack=q.out?null:q.hits.filter(h=>h.kind==='dart').sort((x,y)=>y.hard-x.hard)[0];for(const h of q.hits)thrown3.ev.push([t+in3(FLY*(1-h.s/SPAN)),()=>h===smack?Z.smack(pan,h.hard):h.kind==='dart'?Z.clatter(pan,h.hard):h.kind==='wire'?Z.ping(pan):Z.brush(pan)]);if(q.out)thrown3.ev.push([t+in3(FLY+.45),()=>Z.drop(pan)]);else if(!smack)thrown3.ev.push([t+in3(FLY),()=>Z.thud(pan)])});
  thrown3.ev.sort((p,q)=>p[0]-q[0]);$('threw').textContent=' ';if(still)thrown3.t0-=1e5;requestAnimationFrame(tick3)}
-function tick3(){const q=thrown3;if(!q||view!=='treble')return;const t=(performance.now()-q.t0)/1000;if(still){q.ev.filter(e=>e[0]).forEach(([d,f])=>setTimeout(f,d*1000));q.ev=[]}while(q.ev.length&&q.ev[0][0]<=t)q.ev.shift()[1]();draw();const landed3=q.pace.gap*2+q.lag+FLY/q.pace.rate+.4;if(t<landed3)return requestAnimationFrame(tick3);if(t<landed3+.9/q.pace.rate)requestAnimationFrame(tick3);if(q.done)return;q.done=true;checkSound();
+function tick3(){const q=thrown3;if(!q||view!=='treble')return;const t=(performance.now()-q.t0)/1000;if(still){q.ev.filter(e=>e[0]).forEach(([d,f])=>setTimeout(f,d*1000));q.ev=[]}while(q.ev.length&&q.ev[0][0]-Z.lead(pace==='slow')<=t)q.ev.shift()[1]();draw();const landed3=q.pace.gap*2+q.lag+FLY/q.pace.rate+.4;if(t<landed3)return requestAnimationFrame(tick3);if(t<landed3+.9/q.pace.rate)requestAnimationFrame(tick3);if(q.done)return;q.done=true;checkSound();
  $('threw').textContent=K.scoreWords(q.a,q.b,lab(0),solo)}
 // The counting takes a moment, so each dart is counted in the quiet between throws, never while one is in the air.
 function countHits(k){if(counted.k===k)return;counted={k};clearTimeout(tallying);const count=d=>K.tally(K.ready(d,hand,held),group20),now=view==='treble'?1600:0;tallying=setTimeout(()=>{const a=count(yours);tallying=setTimeout(()=>{counted={k,a,b:count(next)};refresh()},K.TEMPO*1000)},now)}
@@ -220,16 +228,17 @@ function flat(){$('bal').hidden=true;if(view==='build'){const d=(b,y,k,p)=>`<g t
 // Real speed: a moment to get your eye in, the throw, then the camera moves up to the board. Slow and strobe follow the darts instead.
 const secs=()=>{const t=r.b.path.length*r.b.dt;return speed==='strobe'?TRAIL:speed==='slow'||follow?t*K.SLOWER:t};
 function tick(n){if(!playing)return;const d=Math.max(0,Math.min(1200,n-last))/1000,real=speed==='real'&&!follow;last=n;
- if(ready>0)ready-=d;else if(u<1){u=Math.min(1,u+d/secs());if(u>=1){landSound();if(!real)after=1}}else after=Math.min(1,after+d/.9);
+ if(ready>0)ready-=d;else if(u<1){u=Math.min(1,u+d/secs());if(!heard&&(1-u)*secs()<=Z.lead(!real)+.008){heard=true;landSound()}if(u>=1&&!real)after=1}else after=Math.min(1,after+d/.9);
  $('t').value=u*1000;if(u>=1&&after>=1){playing=false;$('play').textContent='Throw again';land()}draw();if(playing)requestAnimationFrame(tick)}
 // the verdict stays quiet until the darts land, then stays put for replays
 function land(){if(landed)return;landed=true;$('watch').hidden=true;$('found').hidden=false}
 // say so if the browser kept the sound back
 const checkSound=()=>setTimeout(()=>{quiet=Z.isOn()&&Z.blocked();soundLabel()},700);
-const landSound=()=>{checkSound();const slow=speed!=='real'||follow;Z.setSlow(slow);if(solo||r.same)return Z.thud();Z.thud(-.2);setTimeout(()=>Z.thud(.2),slow?220:70)};
-function start(){follow=false;if(still){u=after=1;playing=false;$('t').value=1000;land();landSound();return draw()}u=0;after=0;ready=speed==='strobe'?0:.7;resume()}function resume(){playing=true;last=performance.now();$('play').textContent='Pause';requestAnimationFrame(tick)}
+// both darts land at the same moment, so their thuds are only just apart: enough to hear two
+let heard=false;const landSound=()=>{checkSound();const slow=speed!=='real'||follow;Z.setSlow(slow);if(solo||r.same)return Z.thud();Z.thud(-.2);setTimeout(()=>Z.thud(.2),slow?50:25)};
+function start(){follow=false;if(still){u=after=1;playing=false;$('t').value=1000;land();landSound();return draw()}u=0;after=0;heard=false;ready=speed==='strobe'?0:.7;resume()}function resume(){playing=true;last=performance.now();$('play').textContent='Pause';requestAnimationFrame(tick)}
 $('play').onclick=()=>{if(playing){playing=false;$('play').textContent='Carry on'}else if(u>=1||still)start();else resume()};
-$('t').oninput=e=>{playing=false;follow=true;ready=0;after=1;u=e.target.value/1000;$('play').textContent=u<1?'Carry on':'Throw again';if(u>=1)land();draw()};
+$('t').oninput=e=>{playing=false;follow=true;ready=0;after=1;u=e.target.value/1000;heard=u>=1;$('play').textContent=u<1?'Carry on':'Throw again';if(u>=1)land();draw()};
 function show(v){view=v;thrown3=null;$('threw').textContent='';cmp=landed=thrown=false;who='next';key='';zoomed=false;playing=false;yaw=pitch=0;$('build').hidden=v!=='build';$('fly').hidden=v!=='fly';$('treb').hidden=v!=='treble';document.body.classList.toggle('throwing',v!=='build');scrollTo(0,0);refresh();if(v==='fly')start();}
 $('throw3').onclick=throwThree;$('snd').onclick=()=>{if(!quiet)Z.setOn(!Z.isOn());store.set(Z.isOn()?'no':'yes','mute');quiet=false;soundLabel();if(Z.isOn()){Z.wake();Z.thud();checkSound()}};$('tback').onclick=()=>{show('build');$('go').focus({preventScroll:true})};
 $('go').onclick=()=>{Z.wake();show('fly');$('play').focus({preventScroll:true})};$('back').onclick=()=>{show('build');$('go').focus({preventScroll:true})};$('how').onclick=()=>{$('tsheet').showModal();$('tsheet').scrollTop=0};$('ex').onclick=()=>{ex=!ex;refresh()};

@@ -12,7 +12,12 @@ export function wav(d,hz,loud=1,pan=0){const n=d.length,v=new DataView(new Array
  for(let i=0;i<n;i++)for(const c of[0,1])v.setInt16(44+i*4+c*2,Math.round(32000*Math.tanh(d[i]*loud*(1+(c?1:-1)*pan*.6))),true);return v.buffer}
 const file=b=>URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
 const unlock=()=>{if(!players.length){const quiet=file(wav(new Float32Array(1600),32000));players=Array.from({length:6},()=>{const a=new Audio(quiet);a.preload='auto';return{a,ok:false}})}for(const p of players)if(!p.ok)p.a.play().then(()=>{p.ok=true;refused=false}).catch(e=>{if(e.name==='NotAllowedError')refused=true})};
-const viaPlayer=(d,hz,loud,pan)=>{const p=players[turn++%players.length];if(p.url)URL.revokeObjectURL(p.url);p.a.src=p.url=file(wav(d,hz,loud*1.5,pan));p.a.play().then(()=>{p.ok=true;refused=false}).catch(e=>{if(e.name==='NotAllowedError')refused=true})};
+// Every device takes a moment to start a sound. Phones are timed on each one they play, and the next is started that much sooner, so the hit is heard as it is seen.
+let wait=.08;export const learn=(old,seen)=>seen>0&&seen<.6?Math.min(.3,old+(seen-old)*.4):old;
+const timed=(a,t0,n=0)=>{if(a.currentTime>0)wait=learn(wait,(performance.now()-t0)/1000-a.currentTime);else if(n<60)requestAnimationFrame(()=>timed(a,t0,n+1))};
+// how early to start, in seconds: the device's delay, and the time the recording takes to get loud
+export const lead=slow=>(slow?.02:.008)+(phone?wait:Math.min(.3,ctx?.outputLatency||ctx?.baseLatency||0));
+const viaPlayer=(d,hz,loud,pan)=>{const t0=performance.now(),p=players[turn++%players.length];if(p.url)URL.revokeObjectURL(p.url);p.a.src=p.url=file(wav(d,hz,loud*1.5,pan));p.a.play().then(()=>{p.ok=true;refused=false;timed(p.a,t0)}).catch(e=>{if(e.name==='NotAllowedError')refused=true})};
 // at: 0 to 1 picks from soft to hard; leave it out for any of them. Never the same one twice running.
 export const choose=(n,at,prev,rnd=Math.random)=>{let i=at===undefined?Math.floor(rnd()*n):Math.round(at*(n-1)+(rnd()*2-1)*1.5);i=Math.max(0,Math.min(n-1,i));return i===prev?(i+1<n?i+1:i-1):i};
 // Slow motion: the same recording dragged out and lowered together, like a TV replay. About 3 times slower, not as slow as the picture, which would be too deep to hear.

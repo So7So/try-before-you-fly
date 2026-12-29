@@ -37,3 +37,5 @@ export function choices(part,now,ref,chosen={}){const on=Object.values(chosen).s
 export const byLength=part=>part==='stem'||part==='point';
 // the heading above each line of the list
 export const heading=(part,dart,ref,i,whose='yours')=>byLength(part)?(d=>d<0?`Shorter than ${whose}`:d>0?`Longer than ${whose}`:'Same length')(+(dart[part]-ref[part]).toFixed(1)):part==='barrel'?i?`Most like ${whose} first`:'You started with':'';
+// barrels grouped by make, makes and models both in A to Z order
+export const makes=all=>{const az=(a,b)=>a.localeCompare(b),m={};for(const x of all)(m[x.brand]??=[]).push(x);return Object.keys(m).sort(az).map(k=>[k,m[k].sort((a,b)=>az(a.name,b.name))])};
